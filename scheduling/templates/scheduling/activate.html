@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set your password · Lakeview Family Clinic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&family=Sora:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1c2a52;--soft:#56648a;--mist:#f3f6fc;--sky:#dce8fb;--blue:#3d6fd8;--lilac:#c9bcf2;--lilac-pale:#efeafb;--lilac-deep:#6a52c4;--sage:#bfe0cb;--sage-pale:#e6f3ea;--sage-deep:#2b7556;--line:#dfe6f3}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--mist);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:hidden}
+.shape{position:fixed;border-radius:50%;z-index:0}.s1{width:46vmax;height:46vmax;background:var(--sage);left:-14vmax;top:-18vmax;opacity:.6}.s2{width:34vmax;height:34vmax;background:var(--lilac);right:-10vmax;bottom:-14vmax;opacity:.6}
+main{position:relative;z-index:1;width:min(440px,92vw);padding:30px 0}
+.card{background:#fff;border-radius:28px;padding:32px 28px;box-shadow:0 20px 50px rgba(28,42,82,.14)}
+h1{font:700 1.6rem Sora,sans-serif;margin:0 0 6px;letter-spacing:-.01em}p{color:var(--soft);margin:6px 0 0}
+label{display:block;font-weight:700;font-size:.92rem;margin:18px 0 6px}
+input{width:100%;font:inherit;padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);color:var(--ink)}
+input:focus{outline:3px solid var(--lilac);border-color:var(--lilac-deep)}
+.btn{display:block;text-align:center;text-decoration:none;width:100%;margin-top:22px;font:700 1.02rem "Nunito Sans",sans-serif;border:0;border-radius:14px;padding:14px;cursor:pointer;background:var(--blue);color:#fff}
+.btn:disabled{opacity:.6}
+.meter{height:8px;border-radius:99px;background:var(--sky);margin-top:10px;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--lilac-deep);transition:width .25s,background .25s}
+.hint{font-size:.85rem;color:var(--soft);margin-top:6px}
+.err{margin-top:14px;background:var(--lilac-pale);border-left:5px solid var(--lilac-deep);padding:10px 14px;border-radius:12px;font-weight:600;display:none}.err.show{display:block}
+.done{text-align:center}.tick{width:72px;height:72px;margin:0 auto 10px;display:block}.tick circle{fill:var(--sage)}.tick path{fill:none;stroke:var(--sage-deep);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:50;stroke-dashoffset:50;animation:d .5s .15s forwards}
+@keyframes d{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="shape s1"></div><div class="shape s2"></div>
+<main><div class="card">
+{% if valid %}
+  <div id="form">
+    <h1>Choose your password</h1><p>Pick something only you know. You’ll use it with a code we email you each time you sign in.</p>
+    <label for="p1">New password</label><input id="p1" type="password" autocomplete="new-password">
+    <div class="meter" aria-hidden="true"><i id="bar"></i></div><div class="hint">At least 10 characters. A few random words works well.</div>
+    <label for="p2">Type it again</label><input id="p2" type="password" autocomplete="new-password">
+    <div class="err" id="err" role="alert"></div>
+    <button class="btn" id="go">Save password</button>
+  </div>
+  <div class="done" id="ok" hidden>
+    <svg class="tick" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="34"/><path d="M22 37l10 10 18-21"/></svg>
+    <h1>You’re all set</h1><p>Your password is saved. Sign in to continue.</p><a class="btn" href="/login/">Go to sign in</a>
+  </div>
+{% else %}
+  <h1>This link can’t be used</h1><p>{{ message }}</p><a class="btn" href="/login/">Go to sign in</a>
+{% endif %}
+</div></main>
+{% if valid %}
+<script>
+const $ = s => document.querySelector(s), token = "{{ token }}";
+const csrf = () => (document.cookie.split('; ').find(c => c.startsWith('csrftoken=')) || '').split('=')[1] || '';
+$('#p1').addEventListener('input', e => { const v = e.target.value; let n = Math.min(10, v.length) / 10 * 60 + (/[A-Z]/.test(v) ? 10 : 0) + (/\d/.test(v) ? 10 : 0) + (/[^A-Za-z0-9]/.test(v) ? 10 : 0) + (v.length >= 14 ? 10 : 0);
+  $('#bar').style.width = n + '%'; $('#bar').style.background = n < 60 ? '#c9bcf2' : '#2b7556'; });
+$('#go').onclick = async () => {
+  const err = $('#err'); err.classList.remove('show');
+  if ($('#p1').value !== $('#p2').value) { err.textContent = 'The two passwords don’t match.'; err.classList.add('show'); return; }
+  $('#go').disabled = true;
+  const r = await fetch('/api/auth/activate/', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}, body: JSON.stringify({token, password: $('#p1').value})});
+  const j = await r.json().catch(() => ({}));
+  if (r.ok) { $('#form').hidden = true; $('#ok').hidden = false; }
+  else { err.textContent = j.error || 'Something went wrong.'; err.classList.add('show'); $('#go').disabled = false; }
+};
+</script>
+{% endif %}
+</body>
+</html>

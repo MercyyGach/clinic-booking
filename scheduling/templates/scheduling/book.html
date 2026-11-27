@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book a visit · Lakeview Family Clinic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&family=Sora:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1c2a52;--soft:#56648a;--mist:#f3f6fc;--sky:#dce8fb;--blue:#3d6fd8;--lilac:#c9bcf2;--lilac-deep:#6a52c4;--sage:#bfe0cb;--sage-deep:#2b7556;--white:#fff;--line:#dfe6f3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--mist);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif}
+h1,h2,h3,.av,.day b{font-family:Sora,system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+:focus-visible{outline:3px solid var(--lilac-deep);outline-offset:2px}
+.wrap{max-width:880px;margin:0 auto;padding:28px 18px 140px}
+h1{font-size:clamp(1.7rem,4.5vw,2.5rem);line-height:1.15}
+.sub{color:var(--soft);margin:8px 0 0}
+.badge{display:inline-block;background:var(--lilac);color:#3f2a8d;font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:99px;margin-bottom:12px}
+.topline{display:flex;justify-content:space-between;align-items:center}
+.out{border:0;background:none;color:var(--soft);font:600 .9rem "Nunito Sans";text-decoration:underline;cursor:pointer;padding:6px}
+.step{margin-top:32px}
+.step h2{font-size:1.05rem;margin-bottom:12px}
+.doctors{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.doc{display:flex;gap:12px;align-items:center;text-align:left;background:var(--white);border:2px solid transparent;border-radius:18px;padding:14px;cursor:pointer;font:inherit;color:inherit;box-shadow:0 1px 0 var(--line);transition:transform .18s,border-color .18s}
+.doc:hover{transform:translateY(-2px)}
+.doc[aria-pressed=true]{border-color:var(--blue);transform:translateY(-3px);box-shadow:0 10px 24px rgba(61,111,216,.18)}
+.av{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-weight:700;flex:none}
+.av.blue{background:var(--sky);color:#24489b}.av.lilac{background:var(--lilac);color:#3f2a8d}.av.green{background:var(--sage);color:#1b5a3f}
+.doc b{display:block;font-family:Sora,sans-serif;font-size:.95rem}.doc small{color:var(--soft)}
+.status{display:flex;align-items:center;gap:6px;font-size:.84rem;margin-top:4px}
+.dot{width:10px;height:10px;border-radius:50%;background:#9aa6c4;flex:none}
+.s-Available .dot{background:var(--sage-deep);animation:pulse 1.8s infinite}
+.s-In-Session .dot{background:var(--lilac-deep)}.s-On-Break .dot{background:var(--blue)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(43,117,86,.5)}70%{box-shadow:0 0 0 8px rgba(43,117,86,0)}100%{box-shadow:0 0 0 0 rgba(43,117,86,0)}}
+.seg{display:inline-flex;background:var(--white);border-radius:99px;padding:4px;border:1px solid var(--line);flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-weight:600;padding:10px 18px;border-radius:99px;cursor:pointer;color:var(--soft);transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.hint{font-size:.85rem;color:var(--soft);margin:8px 0 0}
+.days{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px}
+.day{flex:none;width:66px;padding:10px 0;border-radius:16px;background:var(--white);border:2px solid transparent;font:inherit;cursor:pointer;color:inherit;transition:transform .15s}
+.day:hover:not(:disabled){transform:translateY(-2px)}
+.day span{display:block;font-size:.76rem;color:var(--soft)}.day b{font-size:1.15rem}
+.day[aria-pressed=true]{background:var(--blue);color:#fff}.day[aria-pressed=true] span{color:#e5edff}
+.day:disabled{opacity:.4;cursor:not-allowed}
+.bar{position:relative;height:48px;background:var(--white);border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0}
+.busy{background:repeating-linear-gradient(135deg,var(--lilac) 0 6px,#ddd4f8 6px 12px)}
+.lunch{background:var(--sage)}.now{width:2px;background:var(--ink)}
+.prev{top:7px!important;bottom:7px!important;left:0;width:0;opacity:0;border-radius:10px;background:var(--blue);box-shadow:0 4px 14px rgba(61,111,216,.4);transition:left .24s cubic-bezier(.3,.8,.3,1),width .24s cubic-bezier(.3,.8,.3,1),opacity .15s}
+.ticks{display:flex;justify-content:space-between;font-size:.74rem;color:var(--soft);margin-top:5px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.82rem;color:var(--soft);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;background:var(--blue)}
+.legend .l1::before{background:var(--lilac)}.legend .l2::before{background:var(--sage)}
+.group h3{font-size:.92rem;color:var(--soft);margin:18px 0 8px;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:700 .95rem "Nunito Sans",sans-serif;padding:11px 15px;border-radius:12px;border:2px solid var(--sky);background:var(--white);color:var(--ink);cursor:pointer;transition:transform .12s,background .12s}
+.chip:hover,.chip:focus-visible{background:var(--sky);transform:translateY(-2px)}
+.chip.booked{background:#efeafb;border-color:#efeafb;color:#8f83bd;cursor:not-allowed;text-decoration:line-through}
+.empty{background:var(--white);border-radius:16px;padding:20px;color:var(--soft)}
+.offer{background:#e6f3ea;border-left:7px solid var(--sage-deep);border-radius:16px;padding:14px 16px;margin-bottom:12px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;animation:pop .35s ease}
+.offer .acts{display:flex;gap:8px}@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.mine .item.wait{border-left-color:var(--lilac-deep)}
+.mine .item{display:flex;justify-content:space-between;gap:12px;align-items:center;background:var(--white);border-radius:16px;padding:14px 16px;margin-bottom:10px;border-left:6px solid var(--sage-deep)}
+.mine small{color:var(--soft)}
+.btn{font:700 1rem "Nunito Sans",sans-serif;border:0;border-radius:14px;padding:13px 20px;cursor:pointer;background:var(--blue);color:#fff;transition:transform .12s}
+.btn:hover{transform:translateY(-1px)}.btn.ghost{background:var(--sky);color:var(--ink)}
+.btn.sm{padding:8px 14px;font-size:.9rem}
+.scrim{position:fixed;inset:0;background:rgba(28,42,82,.3);opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;padding:0 12px 12px;transform:translateY(110%);transition:transform .32s cubic-bezier(.2,.9,.3,1);pointer-events:none}
+.sheet.open{transform:none;pointer-events:auto}
+.card{max-width:520px;margin:0 auto;background:var(--white);border-radius:26px;padding:24px;box-shadow:0 -10px 40px rgba(28,42,82,.2)}
+.card h2{font-size:1.3rem}.card p{margin:6px 0 0;color:var(--soft)}
+.when{display:flex;align-items:center;gap:16px;margin:16px 0}
+.when b{font-family:Sora,sans-serif;font-size:1.1rem;display:block}
+.ring{flex:none}.ring circle{fill:none;stroke-width:6}
+.ring .bg{stroke:var(--sky)}.ring .fg{stroke:var(--lilac-deep);stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;transition:stroke-dashoffset 1s linear}
+.ring text{font:700 13px Sora,sans-serif;fill:var(--ink)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.check{display:block;margin:0 auto 8px}.check circle{fill:var(--sage)}
+.check path{fill:none;stroke:var(--sage-deep);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:50;stroke-dashoffset:50;animation:draw .5s .15s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-90px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;transition:transform .3s;z-index:9;max-width:92vw}
+.toast.show{transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="topline"><span class="badge">Demo · fake data</span><button class="out" id="out">Sign out</button></div>
+  <h1 id="hello">Let’s find you a time.</h1>
+  <p class="sub">Pick a doctor, a day, then a time. You can cancel up to 12 hours before.</p>
+
+  <div id="offersBox" style="margin-top:22px"></div>
+  <section class="step"><h2>Who would you like to see?</h2><div class="doctors" id="doctors"></div></section>
+
+  <section class="step"><h2>Your visit</h2>
+    <div class="seg"><button aria-pressed="true" id="kindline" style="cursor:default">First visit · 60 min</button></div>
+    <p class="hint">We choose the visit length for you from your history.</p>
+  </section>
+
+  <section class="step"><h2>Which day?</h2><div class="days" id="days"></div></section>
+
+  <section class="step"><h2 id="pickTitle">Pick a time</h2>
+    <div class="bar" id="bar" aria-hidden="true"></div>
+    <div class="ticks" aria-hidden="true"><span>7am</span><span>9am</span><span>11am</span><span>1pm</span><span>3pm</span><span>5pm</span><span>7pm</span></div>
+    <div class="legend"><span>Your visit</span><span class="l1">Already booked</span><span class="l2">Lunch break</span></div>
+    <div id="chips"></div>
+  </section>
+
+  <section class="step mine"><h2>Your upcoming visits</h2><div id="mine"></div></section>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="card" id="card"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S = {docs: [], doc: null, kind: 'first', day: null, today: null, data: null, pick: null, timer: null};
+const csrf = () => (document.cookie.split('; ').find(c => c.startsWith('csrftoken=')) || '').split('=')[1] || '';
+async function api(url, body) {
+  const r = await fetch(url, body ? {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}, body: JSON.stringify(body)} : {});
+  if (r.status === 401) { location.href = '/login/?expired=1'; throw new Error('Please sign in.'); }
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.');
+  return j;
+}
+const mins = hhmm => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+const hm = iso => iso.slice(11, 16);
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const longDay = s => parse(s).toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'});
+const kindName = k => k === 'first' ? 'First visit' : 'Follow-up';
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3600); }
+
+function renderDoctors() {
+  $('#doctors').innerHTML = S.docs.map(d => `
+    <button class="doc" data-id="${d.id}" aria-pressed="${d.id === S.doc}">
+      <span class="av ${d.tone}">${esc(d.initials)}</span>
+      <span><b>${esc(d.name)}</b><small>${esc(d.role)}</small>
+      <span class="status s-${d.status.replace(' ', '-')}"><i class="dot"></i>${esc(d.status)}</span></span>
+    </button>`).join('');
+}
+function renderDays() {
+  const base = parse(S.today); let h = '';
+  for (let i = 0; i < 10; i++) {
+    const d = new Date(base); d.setDate(base.getDate() + i); const k = ymd(d), wk = d.getDay(), off = wk === 0 || wk === 6;
+    h += `<button class="day" data-d="${k}" ${off ? 'disabled title="The clinic is closed at weekends"' : ''} aria-pressed="${k === S.day}">
+      <span>${d.toLocaleDateString('en-GB', {weekday: 'short'})}</span><b>${d.getDate()}</b></button>`;
+  }
+  $('#days').innerHTML = h;
+}
+function pct(m, base, span) { return (m - base) / span * 100; }
+function renderDay() {
+  const D = S.data, base = mins(D.open), span = mins(D.close) - base, len = S.kind === 'first' ? 60 : 45;
+  $('#pickTitle').textContent = `Pick a time on ${longDay(S.day)}`;
+  let bar = '';
+  if (!D.closed) {
+    bar += `<i class="lunch" style="left:${pct(mins(D.lunch[0]), base, span)}%;width:${(mins(D.lunch[1]) - mins(D.lunch[0])) / span * 100}%"></i>`;
+    D.busy.forEach(b => bar += `<i class="busy" style="left:${pct(mins(b.start), base, span)}%;width:${(mins(b.end) - mins(b.start)) / span * 100}%"></i>`);
+    const n = new Date(), nm = n.getHours() * 60 + n.getMinutes();
+    if (S.day === S.today && nm > base && nm < base + span) bar += `<i class="now" style="left:${pct(nm, base, span)}%"></i>`;
+    bar += '<i class="prev" id="prev"></i>';
+  }
+  $('#bar').innerHTML = bar;
+  const open = D.slots.filter(s => s.state === 'open');
+  const wl = D.closed ? '' : '<p class="hint" style="margin-top:18px"><button class="btn ghost sm" id="wl">Tell me if a time opens up</button></p>';
+  if (D.closed || !D.slots.length || !open.length) {
+    $('#chips').innerHTML = `<div class="empty">${D.closed ? 'The clinic is closed this day.' : 'No free times left on this day. Try another day, or join the waitlist.'}</div>` + wl; return;
+  }
+  const grp = (title, list) => list.length ? `<div class="group"><h3>${title}</h3><div class="chips">${list.map(s =>
+    `<button class="chip ${s.state}" data-s="${s.start}" ${s.state === 'booked' ? 'disabled aria-label="' + hm(s.start) + ' is booked"' : ''}>${hm(s.start)}</button>`).join('')}</div></div>` : '';
+  $('#chips').innerHTML = grp('Morning', D.slots.filter(s => hm(s.start) < '12:00')) + grp('Afternoon', D.slots.filter(s => hm(s.start) >= '12:00')) + wl;
+  $('#chips').dataset.base = base; $('#chips').dataset.span = span; $('#chips').dataset.len = len;
+}
+async function loadDay() {
+  if (!S.doc || !S.day) return;
+  try { S.data = await api(`/api/day/?doctor=${S.doc}&date=${S.day}&type=${S.kind}`); renderDay(); } catch (e) { toast(e.message); }
+}
+async function loadMine() {
+  const [{bookings}, w] = await Promise.all([api('/api/mine/'), api('/api/waitlist/')]);
+  $('#offersBox').innerHTML = w.offers.map(o => `<div class="offer"><div><b>${esc(o.doctor)} offered you a time</b><br>${esc(longDay(o.start.slice(0, 10)))}, ${hm(o.start)}<br><small>Please answer before ${hm(o.expires_at)}.</small></div>
+    <div class="acts"><button class="btn" data-o="${o.id}" data-a="1">Accept</button><button class="btn ghost" data-o="${o.id}" data-a="0">No thanks</button></div></div>`).join('');
+  const wait = w.entries.map(x => `<div class="item wait"><div><b>On the waitlist</b><br><small>${esc(x.doctor)} · ${esc(longDay(x.day))}. We’ll tell you if a time opens up.</small></div><button class="btn ghost sm" data-wl="${x.id}">Leave</button></div>`).join('');
+  $('#mine').innerHTML = wait + (bookings.length ? bookings.map(b => `
+    <div class="item"><div><b>${esc(longDay(b.start.slice(0, 10)))}, ${hm(b.start)}</b><br><small>${esc(b.doctor)} · ${kindName(b.kind)}</small></div>
+    ${b.can_cancel ? `<button class="btn ghost sm" data-c="${b.id}">Cancel</button>` : '<small>Under 12 hours away. Please call the clinic to change it.</small>'}</div>`).join('')
+    : wait ? '' : '<div class="empty">Nothing booked yet. Your next visit will show up here.</div>');
+}
+async function joinWait() {
+  try { await api('/api/waitlist/join/', {doctor: S.doc, date: S.day}); toast('You’re on the waitlist. We’ll tell you if a time opens up.'); loadMine(); } catch (e) { toast(e.message); }
+}
+setInterval(() => loadMine().catch(() => {}), 20000);
+
+/* hover/focus preview on the day bar */
+function preview(chip) {
+  const p = $('#prev'); if (!p) return;
+  if (!chip) { p.style.opacity = 0; return; }
+  const c = $('#chips').dataset, m = mins(hm(chip.dataset.s));
+  p.style.left = pct(m, +c.base, +c.span) + '%'; p.style.width = (+c.len / +c.span * 100) + '%'; p.style.opacity = 1;
+}
+$('#chips').addEventListener('mouseover', e => preview(e.target.closest('.chip:not(.booked)')));
+$('#chips').addEventListener('mouseleave', () => preview(null));
+$('#chips').addEventListener('focusin', e => preview(e.target.closest('.chip:not(.booked)')));
+$('#chips').addEventListener('focusout', () => preview(null));
+
+/* confirm sheet with 5-minute hold */
+function openSheet() { $('#sheet').classList.add('open'); $('#scrim').classList.add('open'); }
+function closeSheet() { clearInterval(S.timer); $('#sheet').classList.remove('open'); $('#scrim').classList.remove('open'); }
+function pickSlot(start) {
+  const doc = S.docs.find(d => d.id === S.doc), end = new Date(start); let left = 300; S.pick = start;
+  $('#card').innerHTML = `
+    <h2 id="sheetTitle">Hold this time?</h2><p>We’ll keep it for you while you confirm.</p>
+    <div class="when"><svg class="ring" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle class="bg" cx="32" cy="32" r="26"/><circle class="fg" id="fg" cx="32" cy="32" r="26" stroke-dasharray="163.4" stroke-dashoffset="0"/><text x="32" y="37" text-anchor="middle" id="cd">5:00</text></svg>
+    <div><b>${esc(longDay(start.slice(0, 10)))}</b>${hm(start)} · ${esc(doc.name)}<br><small>${kindName(S.kind)}</small></div></div>
+    <div class="acts"><button class="btn" id="ok">Confirm booking</button><button class="btn ghost" id="no">Pick another time</button></div>`;
+  openSheet(); $('#ok').focus();
+  $('#no').onclick = closeSheet;
+  $('#ok').onclick = async () => {
+    $('#ok').disabled = true;
+    try { await api('/api/book/', {doctor: S.doc, start, type: S.kind}); clearInterval(S.timer); success(start, doc); }
+    catch (e) { closeSheet(); toast(e.message); loadDay(); }
+  };
+  clearInterval(S.timer);
+  S.timer = setInterval(() => {
+    left--; const cd = $('#cd'); if (!cd) return;
+    cd.textContent = `${Math.floor(left / 60)}:${pad(left % 60)}`; $('#fg').style.strokeDashoffset = 163.4 * (1 - left / 300);
+    if (left <= 0) { closeSheet(); toast('The hold ended. Pick a time again.'); }
+  }, 1000);
+}
+function success(start, doc) {
+  $('#card').innerHTML = `
+    <svg class="check" width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="34"/><path d="M22 37l10 10 18-21"/></svg>
+    <h2 id="sheetTitle" style="text-align:center">You’re booked.</h2>
+    <p style="text-align:center">${esc(longDay(start.slice(0, 10)))} at ${hm(start)} with ${esc(doc.name)}.<br>We’ll text and email you a reminder the day before and 2 hours before.</p>
+    <div class="acts" style="justify-content:center;margin-top:16px"><button class="btn" id="done">Done</button></div>`;
+  $('#done').onclick = closeSheet; $('#done').focus(); loadDay(); loadMine();
+}
+$('#scrim').onclick = closeSheet;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+/* wiring */
+$('#doctors').addEventListener('click', e => { const b = e.target.closest('.doc'); if (b) { S.doc = +b.dataset.id; renderDoctors(); loadDay(); } });
+$('#out').onclick = async () => { await api('/api/auth/logout/', {}); location.href = '/login/'; };
+$('#days').addEventListener('click', e => { const b = e.target.closest('.day'); if (b && !b.disabled) { S.day = b.dataset.d; renderDays(); loadDay(); } });
+$('#chips').addEventListener('click', e => { if (e.target.closest('#wl')) return joinWait(); const c = e.target.closest('.chip:not(.booked)'); if (c) pickSlot(c.dataset.s); });
+$('#offersBox').addEventListener('click', async e => { const b = e.target.closest('[data-o]'); if (!b) return;
+  try { const r = await api('/api/offers/respond/', {id: b.dataset.o, accept: b.dataset.a === '1'}); toast(r.booked ? 'You’re booked. See you then!' : 'No problem. The time goes back to everyone.'); } catch (x) { toast(x.message); }
+  loadMine(); loadDay(); });
+$('#mine').addEventListener('click', async e => { const w = e.target.closest('[data-wl]');
+  if (w) { try { await api('/api/waitlist/leave/', {id: w.dataset.wl}); toast('Removed from the waitlist.'); } catch (x) { toast(x.message); } return loadMine(); }
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  try { await api('/api/cancel/', {id: b.dataset.c}); toast('Cancelled. That time is open again.'); loadMine(); loadDay(); } catch (x) { toast(x.message); loadMine(); } });
+
+(async function boot() {
+  const j = await api('/api/doctors/'); S.docs = j.doctors; S.today = j.today; S.doc = S.docs[0].id; S.kind = j.kind;
+  $('#hello').textContent = `Let’s find you a time, ${j.name.split(' ')[0]}.`;
+  $('#kindline').textContent = j.kind === 'first' ? 'First visit · 60 min' : 'Follow-up · 45 min';
+  let d = parse(S.today); while ([0, 6].includes(d.getDay())) d.setDate(d.getDate() + 1); S.day = ymd(d);
+  renderDoctors(); renderDays(); loadDay(); loadMine();
+})();
+</script>
+</body>
+</html>

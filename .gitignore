@@ -1,0 +1,15 @@
+# secrets and local files: never commit these
+.env
+.env.*
+!.env.example
+*.sqlite3
+db.sqlite3
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.log
+.idea/
+.vscode/
+staticfiles/
+requirements.lock

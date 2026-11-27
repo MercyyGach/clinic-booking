@@ -1,0 +1,7 @@
+Django>=6.0,<7
+dj-database-url
+argon2-cffi
+cryptography
+python-dotenv
+psycopg[binary]
+# Before launch: run `pip freeze > requirements.lock` and pin exact versions, then add pip-audit to CI.

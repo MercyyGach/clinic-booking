@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Front desk · {{ clinic.name }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&family=Sora:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1c2a52;--soft:#56648a;--mist:#f3f6fc;--sky:#dce8fb;--blue:#3d6fd8;--lilac:#c9bcf2;--lilac-pale:#efeafb;--lilac-deep:#6a52c4;--sage:#bfe0cb;--sage-pale:#e6f3ea;--sage-deep:#2b7556;--white:#fff;--line:#dfe6f3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--mist);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif}
+h1,h2,h3,.big{font-family:Sora,system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+:focus-visible{outline:3px solid var(--lilac-deep);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:22px 18px 90px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(1.5rem,4vw,2rem)}.sub{color:var(--soft);margin:2px 0 0;font-size:.95rem}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;background:#fff;border-radius:99px;padding:5px;margin:18px 0;border:1px solid var(--line);width:fit-content;max-width:100%}
+.tabs button{border:0;background:none;font:700 .95rem "Nunito Sans";padding:10px 18px;border-radius:99px;cursor:pointer;color:var(--soft);transition:background .2s,color .2s}
+.tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+.btn{font:700 .98rem "Nunito Sans",sans-serif;border:0;border-radius:14px;padding:12px 18px;cursor:pointer;background:var(--blue);color:#fff;transition:transform .12s}
+.btn:hover:not(:disabled){transform:translateY(-1px)}.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:var(--sky);color:var(--ink)}.btn.sage{background:var(--sage-deep)}.btn.sm{padding:8px 14px;font-size:.9rem}.btn.link{background:none;color:var(--soft);text-decoration:underline;font-weight:600}
+.card{background:#fff;border-radius:22px;padding:22px;margin-bottom:16px}
+.empty{background:#fff;border-radius:20px;padding:30px;text-align:center;color:var(--soft)}
+.days{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px}
+.day{flex:none;width:66px;padding:9px 0;border-radius:16px;background:#fff;border:2px solid transparent;font:inherit;cursor:pointer;color:inherit}
+.day span{display:block;font-size:.76rem;color:var(--soft)}.day b{font:700 1.1rem Sora,sans-serif}
+.day[aria-pressed=true]{background:var(--blue);color:#fff}.day[aria-pressed=true] span{color:#e5edff}
+.visit{display:grid;grid-template-columns:96px 1fr auto;gap:14px;align-items:center;background:#fff;border-radius:18px;padding:14px 16px;margin-bottom:10px;border-left:7px solid var(--sky)}
+.visit.t1{border-left-color:var(--lilac)}.visit.t2{border-left-color:var(--sage)}
+@media(max-width:620px){.visit{grid-template-columns:1fr}}
+.visit .tm{font:700 1rem Sora,sans-serif}.visit small{color:var(--soft)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.chip{font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--sky);color:#24489b}.chip.fu{background:var(--sage-pale);color:var(--sage-deep)}
+.pill{font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:99px}
+.p-booked{background:var(--sky)}.p-checked_in{background:var(--sage);color:#1b5a3f}.p-in_session{background:var(--lilac-deep);color:#fff}.p-completed{background:var(--sage-pale);color:var(--sage-deep)}.p-no_show{background:#e8ebf2;color:var(--soft)}
+label{display:block;font-weight:700;font-size:.92rem;margin:16px 0 6px}
+input[type=text],input[type=email],input[type=tel],select{width:100%;font:inherit;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);color:var(--ink);background:#fff}
+input:focus,select:focus{outline:3px solid var(--lilac);border-color:var(--lilac-deep)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:620px){.two{grid-template-columns:1fr}}
+.consent{display:flex;gap:12px;align-items:flex-start;background:var(--lilac-pale);border-radius:16px;padding:14px 16px;margin-top:18px}
+.consent input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:var(--lilac-deep)}
+.res{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:#fff;border:2px solid var(--line);border-radius:14px;padding:11px 14px;margin-top:8px;cursor:pointer}
+.res:hover{border-color:var(--lilac-deep)}
+.who{display:flex;align-items:center;gap:12px;background:var(--sage-pale);border-radius:16px;padding:12px 16px;margin:12px 0}
+.docs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.doc{display:flex;gap:10px;align-items:center;text-align:left;background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 12px;cursor:pointer;font:inherit;color:inherit}
+.doc[aria-pressed=true]{border-color:var(--blue);box-shadow:0 8px 20px rgba(61,111,216,.15)}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 .9rem Sora,sans-serif;flex:none}
+.av.blue{background:var(--sky);color:#24489b}.av.lilac{background:var(--lilac);color:#3f2a8d}.av.green{background:var(--sage);color:#1b5a3f}
+.dot{width:9px;height:9px;border-radius:50%;background:#9aa6c4;display:inline-block;margin-right:5px}.s-Available .dot{background:var(--sage-deep)}.s-In-Session .dot{background:var(--lilac-deep)}.s-On-Break .dot{background:var(--blue)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.tc{font:700 .95rem "Nunito Sans",sans-serif;padding:10px 14px;border-radius:12px;border:2px solid var(--sky);background:#fff;color:var(--ink);cursor:pointer}
+.tc:hover{background:var(--sky)}.tc.booked{background:var(--lilac-pale);border-color:var(--lilac-pale);color:#8f83bd;cursor:not-allowed;text-decoration:line-through}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{border-radius:20px;padding:18px}.stat .big{font-size:2.1rem;line-height:1}.stat small{display:block;margin-top:6px;font-weight:600}
+.st1{background:var(--sky)}.st2{background:var(--sage)}.st3{background:var(--lilac)}.st4{background:#fff}
+.bar{display:flex;align-items:center;gap:10px;margin:8px 0}.bar span{flex:none;width:170px;font-size:.9rem}.bar i{display:block;height:14px;border-radius:99px;background:var(--lilac-deep);min-width:6px}
+.scrim{position:fixed;inset:0;background:rgba(28,42,82,.3);opacity:0;pointer-events:none;transition:opacity .25s}.scrim.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;padding:0 12px 12px;transform:translateY(110%);transition:transform .32s cubic-bezier(.2,.9,.3,1);pointer-events:none}.sheet.open{transform:none;pointer-events:auto}
+.sheet .card{max-width:520px;margin:0 auto;box-shadow:0 -10px 40px rgba(28,42,82,.2);margin-bottom:0}
+.choice{display:block;width:100%;text-align:left;font:inherit;font-weight:700;cursor:pointer;background:#fff;border:2px solid var(--line);border-radius:14px;padding:13px;margin-top:10px}.choice[aria-pressed=true]{border-color:var(--lilac-deep);background:var(--lilac-pale)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-90px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;transition:transform .3s;z-index:9;max-width:92vw}.toast.show{transform:translate(-50%,0)}
+.note{background:var(--lilac-pale);border-left:5px solid var(--lilac-deep);padding:10px 14px;border-radius:12px;margin-top:12px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top"><div><h1>{{ clinic.name }}</h1><p class="sub" id="who"></p></div><button class="btn ghost sm" id="out">Sign out</button></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div id="panel"></div>
+</main>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="card" id="card"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S = {me: null, tab: 'today', day: null, visits: [], pat: null, doc: null, bday: null, data: null, found: [], reg: null};
+const csrf = () => (document.cookie.split('; ').find(c => c.startsWith('csrftoken=')) || '').split('=')[1] || '';
+async function api(url, body) {
+  const r = await fetch(url, body ? {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}, body: JSON.stringify(body)} : {});
+  if (r.status === 401) { location.href = '/login/?expired=1'; throw new Error('Please sign in.'); }
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.'); return j;
+}
+const pad = n => String(n).padStart(2, '0'), hm = i => i.slice(11, 16);
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const longDay = s => parse(s.slice(0, 10)).toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'});
+const STATUS = {booked: 'Booked', checked_in: 'Checked in', in_session: 'In session', completed: 'Completed', no_show: 'No-show'};
+const KIND = {first: 'First visit', follow_up: 'Follow-up'};
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 4200); }
+const closeSheet = () => { $('#sheet').classList.remove('open'); $('#scrim').classList.remove('open'); };
+const openSheet = html => { $('#card').innerHTML = html; $('#sheet').classList.add('open'); $('#scrim').classList.add('open'); };
+const tone = id => ['t0', 't1', 't2'][id % 3];
+function dayChips(sel, n = 10) {
+  const base = parse(S.me.today); let h = '';
+  for (let i = 0; i < n; i++) { const d = new Date(base); d.setDate(base.getDate() + i); if ([0, 6].includes(d.getDay())) continue;
+    h += `<button class="day" data-d="${ymd(d)}" aria-pressed="${ymd(d) === sel}"><span>${i === 0 ? 'Today' : d.toLocaleDateString('en-GB', {weekday: 'short'})}</span><b>${d.getDate()}</b></button>`; }
+  return `<div class="days">${h}</div>`;
+}
+
+/* ---------- tabs ---------- */
+function tabs() {
+  const t = [['today', 'Today'], ['book', 'Book a visit'], ['register', 'Register patient']];
+  if (S.me.role === 'clinic_admin') t.push(['team', 'Team'], ['reports', 'Reports']);
+  $('#tabs').innerHTML = t.map(([k, l]) => `<button role="tab" data-t="${k}" aria-selected="${k === S.tab}">${l}</button>`).join('');
+}
+function go(tab) { S.tab = tab; tabs(); ({today: viewToday, book: viewBook, register: viewRegister, team: viewTeam, reports: viewReports})[tab](); }
+
+/* ---------- Today ---------- */
+async function viewToday() {
+  $('#panel').innerHTML = dayChips(S.day) + '<div id="board"></div>';
+  S.visits = (await api(`/api/staff/board/?date=${S.day}`)).visits;
+  $('#board').innerHTML = S.visits.length ? S.visits.map(v => `
+    <div class="visit ${tone(v.doctor_id)}"><div><div class="tm">${hm(v.start)}</div><small>to ${hm(v.end)}</small></div>
+      <div><b>${esc(v.patient)}</b> <small>${esc(v.phone)}</small><div class="row"><span class="chip ${v.kind === 'first' ? '' : 'fu'}">${KIND[v.kind]}</span><small>${esc(v.doctor)}</small><span class="pill p-${v.status}">${STATUS[v.status]}</span></div></div>
+      <div class="row">${v.status === 'booked' ? `<button class="btn sage sm" data-ci="${v.id}">Check in</button>` : ''}${['booked', 'checked_in'].includes(v.status) ? `<button class="btn ghost sm" data-cx="${v.id}">Cancel…</button>` : ''}</div>
+    </div>`).join('') : '<div class="empty">No visits booked for this day.</div>';
+}
+function cancelSheet(id) {
+  const v = S.visits.find(x => x.id == id); let reason = '';
+  openSheet(`<h2 id="sheetTitle">Cancel ${esc(v.patient)}’s visit?</h2><p class="sub">${hm(v.start)} with ${esc(v.doctor)}. The patient is told, and the time can go to the waitlist.</p>
+    <button class="choice" data-r="patient_request" aria-pressed="false">Patient asked to cancel</button><button class="choice" data-r="clinic" aria-pressed="false">Clinic had to cancel</button><button class="choice" data-r="other" aria-pressed="false">Other</button>
+    <div class="acts"><button class="btn" id="go" disabled>Cancel the visit</button><button class="btn ghost" id="keep">Keep it</button></div>`);
+  $('#card').onclick = e => { const c = e.target.closest('.choice'); if (!c) return; reason = c.dataset.r; document.querySelectorAll('.choice').forEach(x => x.setAttribute('aria-pressed', x === c)); $('#go').disabled = false; };
+  $('#keep').onclick = closeSheet;
+  $('#go').onclick = async () => { try { await api('/api/staff/cancel/', {id, reason}); closeSheet(); toast('Visit cancelled. The patient has been told.'); viewToday(); } catch (e) { closeSheet(); toast(e.message); } };
+}
+
+/* ---------- Book ---------- */
+function viewBook() {
+  const docs = S.me.doctors;
+  $('#panel').innerHTML = `<div class="card"><h2>1. Which patient?</h2>
+    <label for="q">Search by name or phone</label><input type="text" id="q" autocomplete="off" placeholder="Start typing…"><div id="found"></div>
+    <div id="chosen"></div></div>
+    <div class="card"><h2>2. Which doctor?</h2><div class="docs" style="margin-top:10px">${docs.map(d => `<button class="doc" data-doc="${d.id}" aria-pressed="${d.id === S.doc}"><span class="av ${d.tone}">${esc(d.initials)}</span><span><b>${esc(d.name)}</b><br><small class="s-${d.status.replace(' ', '-')}"><i class="dot"></i>${esc(d.status)}</small></span></button>`).join('')}</div></div>
+    <div class="card"><h2>3. Which day and time?</h2><div id="bdays" style="margin-top:10px">${dayChips(S.bday)}</div><div id="times"></div></div>`;
+  chosen(); times();
+}
+function chosen() {
+  $('#chosen').innerHTML = S.pat ? `<div class="who"><span class="big">${esc(S.pat.name)}</span><span class="chip ${S.pat.kind === 'first' ? '' : 'fu'}">${KIND[S.pat.kind]} · ${S.pat.kind === 'first' ? 60 : 45} min</span><button class="btn link sm" id="clr">Change</button></div>` : '';
+}
+async function times() {
+  const el = $('#times'); if (!el) return;
+  if (!S.pat || !S.doc) { el.innerHTML = '<p class="sub">Choose a patient and a doctor to see free times.</p>'; return; }
+  try { S.data = await api(`/api/staff/day/?patient=${S.pat.id}&doctor=${S.doc}&date=${S.bday}`); } catch (e) { return toast(e.message); }
+  const sl = S.data.slots.filter(s => s.state === 'open' || s.state === 'booked');
+  el.innerHTML = S.data.closed ? '<div class="empty">The clinic is closed this day.</div>' : !sl.some(s => s.state === 'open') ? '<div class="empty">No free times left on this day.</div>' :
+    `<div class="chips" style="margin-top:12px">${sl.map(s => `<button class="tc ${s.state}" data-s="${s.start}" ${s.state === 'booked' ? 'disabled aria-label="' + hm(s.start) + ' is booked"' : ''}>${hm(s.start)}</button>`).join('')}</div>`;
+}
+function confirmBook(start) {
+  const d = S.me.doctors.find(x => x.id === S.doc);
+  openSheet(`<h2 id="sheetTitle">Book ${esc(S.pat.name)}?</h2><p class="sub">${esc(longDay(start))} at ${hm(start)} with ${esc(d.name)}.<br>${KIND[S.pat.kind]}, about ${S.pat.kind === 'first' ? 60 : 45} minutes. They’ll be told by email or SMS.</p>
+    <div class="acts"><button class="btn" id="go">Confirm booking</button><button class="btn ghost" id="no">Not yet</button></div>`);
+  $('#no').onclick = closeSheet;
+  $('#go').onclick = async () => { $('#go').disabled = true; try { await api('/api/staff/book/', {patient: S.pat.id, doctor: S.doc, start}); closeSheet(); toast('Booked. The patient has been told.'); times(); } catch (e) { closeSheet(); toast(e.message); times(); } };
+}
+let qT; async function search(q) { clearTimeout(qT); qT = setTimeout(async () => { const f = $('#found'); if (!f) return;
+  if (q.trim().length < 2) { f.innerHTML = ''; return; }
+  const {patients} = await api('/api/staff/patients/?q=' + encodeURIComponent(q));
+  f.innerHTML = patients.length ? patients.map(p => `<button class="res" data-p='${esc(JSON.stringify(p))}'><b>${esc(p.name)}</b> <small>${esc(p.phone)}</small>${p.status !== 'active' ? ' <span class="pill p-no_show">Discharged</span>' : ''}</button>`).join('') : '<p class="sub">No patient found. You can register them on the next tab.</p>'; }, 250); }
+
+/* ---------- Register ---------- */
+function viewRegister() {
+  if (S.reg) { const r = S.reg;
+    $('#panel').innerHTML = `<div class="card"><h2>${esc(r.name)} is registered</h2>
+      <div class="note">${r.invite === 'email' ? 'We emailed them a link to choose their own password. Nobody else ever sees it.' : r.invite === 'sms' ? 'They have no email address, so we sent the link by SMS to choose their own password.' : 'They have no email address and SMS isn’t working yet, so the link could not be sent. Check the SMS settings, then ask the clinic admin to send a new one.'}</div>
+      <div class="acts"><button class="btn" id="bk">Book a visit for ${esc(r.name.split(' ')[0])}</button><button class="btn ghost" id="again">Register another patient</button></div></div>`;
+    $('#bk').onclick = () => { S.pat = {id: r.id, name: r.name, kind: 'first'}; S.reg = null; go('book'); };
+    $('#again').onclick = () => { S.reg = null; viewRegister(); }; return; }
+  $('#panel').innerHTML = `<div class="card"><h2>Register a new patient</h2><p class="sub">They’ll get a link to set their own password, then can see their visits and get reminders.</p>
+    <label for="n">Full name</label><input type="text" id="n" autocomplete="off">
+    <div class="two"><div><label for="ph">Phone (for reminders)</label><input type="tel" id="ph" placeholder="0712 345 678"></div><div><label for="em">Email (optional)</label><input type="email" id="em"></div></div>
+    <label class="consent"><input type="checkbox" id="c"><span><b>Consent</b><br>I have told the patient how their health information is used and stored, and they agree. This is recorded with my name and the time.</span></label>
+    <div class="note" id="err" hidden></div><div class="acts"><button class="btn" id="reg">Register patient</button></div></div>`;
+  $('#reg').onclick = async () => { $('#err').hidden = true; $('#reg').disabled = true;
+    try { S.reg = await api('/api/staff/register/', {name: $('#n').value, phone: $('#ph').value, email: $('#em').value, consent: $('#c').checked}); viewRegister(); }
+    catch (e) { $('#err').textContent = e.message; $('#err').hidden = false; $('#reg').disabled = false; } };
+}
+
+/* ---------- Team (clinic admin) ---------- */
+async function viewTeam() {
+  const {team} = await api('/api/staff/team/'); let role = 'doctor';
+  const label = {doctor: 'Doctor', receptionist: 'Receptionist', clinic_admin: 'Clinic admin'};
+  $('#panel').innerHTML = `<div class="card"><h2>Your team</h2>${team.map(t => `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0"><span><b>${esc(t.name)}</b> <small>${esc(t.email)}</small></span><span class="chip ${t.role === 'doctor' ? '' : 'fu'}">${label[t.role]}${t.specialty ? ' · ' + esc(t.specialty) : ''}</span></div>`).join('')}</div>
+    <div class="card"><h2>Add someone</h2><p class="sub">They get an email with a link to set their own password.</p>
+    <div class="tabs" id="rl" style="margin:12px 0 0"><button data-ro="doctor" aria-selected="true">Doctor</button><button data-ro="receptionist" aria-selected="false">Receptionist</button></div>
+    <label for="tn">Full name</label><input type="text" id="tn"><div class="two"><div><label for="te">Email</label><input type="email" id="te"></div><div><label for="tp">Phone</label><input type="tel" id="tp"></div></div>
+    <div id="spw"><label for="ts">Specialty</label><input type="text" id="ts" placeholder="General practice"></div>
+    <div class="note" id="terr" hidden></div><div class="acts"><button class="btn" id="add">Add to team</button></div></div>`;
+  $('#rl').onclick = e => { const b = e.target.closest('[data-ro]'); if (!b) return; role = b.dataset.ro; document.querySelectorAll('#rl button').forEach(x => x.setAttribute('aria-selected', x === b)); $('#spw').hidden = role !== 'doctor'; };
+  $('#add').onclick = async () => { $('#terr').hidden = true;
+    try { const r = await api('/api/staff/team/add/', {role, name: $('#tn').value, email: $('#te').value, phone: $('#tp').value, specialty: $('#ts').value}); toast(`${r.name} added. An email is on its way.`); S.me = await api('/api/staff/me/'); viewTeam(); }
+    catch (e) { $('#terr').textContent = e.message; $('#terr').hidden = false; } };
+}
+
+/* ---------- Reports (clinic admin) ---------- */
+async function viewReports() {
+  const r = await api('/api/staff/reports/'), max = Math.max(1, ...Object.values(r.cancel_reasons), ...r.by_doctor.map(d => d.visits));
+  const bars = o => Object.entries(o).map(([k, v]) => `<div class="bar"><span>${esc(k)}</span><i style="width:${v / max * 55}%"></i><b>${v}</b></div>`).join('') || '<p class="sub">Nothing to show yet.</p>';
+  $('#panel').innerHTML = `<p class="sub" style="margin-bottom:12px">The last ${r.days} days. Counts only; no patient details or notes.</p>
+    <div class="stats"><div class="stat st1"><div class="big">${r.total}</div><small>Visits booked</small></div><div class="stat st2"><div class="big">${r.completed}</div><small>Completed</small></div>
+    <div class="stat st3"><div class="big">${r.no_show_rate}%</div><small>No-show rate (${r.no_show})</small></div><div class="stat st4"><div class="big">${r.cancelled}</div><small>Cancelled</small></div></div>
+    <div class="card"><h3>Completed visits by doctor</h3>${bars(Object.fromEntries(r.by_doctor.map(d => [d.doctor, d.visits])))}</div>
+    <div class="card"><h3>Why visits were cancelled</h3>${bars(r.cancel_reasons)}</div>`;
+}
+
+/* ---------- wiring ---------- */
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) go(b.dataset.t); });
+$('#panel').addEventListener('click', async e => {
+  const t = e.target;
+  const d = t.closest('.day'); if (d) { if (S.tab === 'today') { S.day = d.dataset.d; return viewToday(); } S.bday = d.dataset.d; $('#bdays').innerHTML = dayChips(S.bday); return times(); }
+  if (t.closest('[data-ci]')) { try { await api('/api/staff/checkin/', {id: t.closest('[data-ci]').dataset.ci}); toast('Checked in.'); viewToday(); } catch (x) { toast(x.message); } return; }
+  if (t.closest('[data-cx]')) return cancelSheet(t.closest('[data-cx]').dataset.cx);
+  const r = t.closest('.res'); if (r) { const p = JSON.parse(r.dataset.p); if (p.status !== 'active') return toast('That patient has been discharged and can’t be booked.'); S.pat = p; $('#found').innerHTML = ''; $('#q').value = ''; chosen(); return times(); }
+  if (t.closest('#clr')) { S.pat = null; chosen(); return times(); }
+  const dc = t.closest('[data-doc]'); if (dc) { S.doc = +dc.dataset.doc; document.querySelectorAll('.doc').forEach(x => x.setAttribute('aria-pressed', x === dc)); return times(); }
+  const tc = t.closest('.tc:not(.booked)'); if (tc) return confirmBook(tc.dataset.s);
+});
+$('#panel').addEventListener('input', e => { if (e.target.id === 'q') search(e.target.value); });
+$('#scrim').onclick = closeSheet; document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+$('#out').onclick = async () => { await api('/api/auth/logout/', {}); location.href = '/login/'; };
+(async function boot() {
+  S.me = await api('/api/staff/me/'); let d = parse(S.me.today); while ([0, 6].includes(d.getDay())) d.setDate(d.getDate() + 1);
+  S.day = S.bday = ymd(d); S.doc = S.me.doctors[0] ? S.me.doctors[0].id : null;
+  $('#who').textContent = `${S.me.role === 'clinic_admin' ? 'Clinic admin' : 'Front desk'} · ${S.me.name}`; go('today');
+})();
+</script>
+</body>
+</html>
