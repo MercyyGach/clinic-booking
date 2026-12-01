@@ -1,0 +1,7 @@
+{% extends "accounts/base.html" %}
+{% block title %}Verification link invalid{% endblock %}
+{% block content %}
+  <h1>This link isn't valid</h1>
+  <p class="lede">It may have expired or already been used. Try logging in - if your account still needs verifying, you can request a new link from there.</p>
+  <a class="btn" href="{% url 'accounts:login' %}">Go to login</a>
+{% endblock %}

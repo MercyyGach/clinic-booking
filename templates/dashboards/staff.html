@@ -1,0 +1,52 @@
+{% extends "dashboards/base.html" %}
+{% block title %}Front Desk{% endblock %}
+{% block content %}
+  <div class="panel greeting-card">
+    <h1>{% if is_admin %}Welcome back, {{ user.get_full_name|default:user.username }} 👋{% else %}Front Desk{% endif %}</h1>
+    <p class="lede">Here's what's happening across the facility today.</p>
+  </div>
+
+  <a href="{% url 'accounts:book_for_patient_page' %}" class="btn-primary">Book appointment for a patient</a>
+  <a href="{% url 'accounts:manage_patients_page' %}" class="btn-primary">Add / manage patients</a>
+  {% if is_admin %}
+  <a href="{% url 'accounts:doctor_applications_page' %}" class="btn-primary">Review doctor applications</a>
+  {% endif %}
+
+  <div class="stat-row">
+    <div class="stat-card"><div class="num">{{ counts.total }}</div><div class="label">Today's appointments</div></div>
+    <div class="stat-card"><div class="num">{{ counts.waiting }}</div><div class="label">Waiting</div></div>
+    <div class="stat-card"><div class="num">{{ counts.in_session }}</div><div class="label">In session</div></div>
+    <div class="stat-card"><div class="num">{{ counts.completed }}</div><div class="label">Completed</div></div>
+    <div class="stat-card"><div class="num">{{ counts.cancelled }}</div><div class="label">Cancelled</div></div>
+    <div class="stat-card"><div class="num">{{ counts.no_show }}</div><div class="label">No-shows</div></div>
+    {% if is_admin %}
+    <div class="stat-card"><div class="num">{{ active_doctor_count }}</div><div class="label">Active doctors</div></div>
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <h2>Today's appointments (all doctors)</h2>
+    {% if todays_appointments %}
+      <table>
+        <tr><th>Time</th><th>Patient</th><th>Doctor</th><th>Status</th></tr>
+        {% for appt in todays_appointments %}
+        <tr>
+          <td>{{ appt.start_time|date:"H:i" }}</td>
+          <td>{{ appt.patient.user.get_full_name|default:appt.patient.user.username }}</td>
+          <td>Dr. {{ appt.doctor.user.get_full_name|default:appt.doctor.user.username }}</td>
+          <td><span class="status-pill status-{{ appt.status }}">{{ appt.get_status_display }}</span></td>
+        </tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p class="empty-state">No appointments scheduled today.</p>
+    {% endif %}
+  </div>
+
+  {% if is_admin %}
+  <div class="panel">
+    <h2>Reports</h2>
+    <p class="empty-state">Detailed utilization and no-show reports are available via the reports API - see /api/reports/summary/.</p>
+  </div>
+  {% endif %}
+{% endblock %}

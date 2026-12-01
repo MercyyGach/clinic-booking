@@ -1,0 +1,9 @@
+<script>
+/* Dashboard cards (same look on every page). cards = [{key, label, value, hint, tone}] */
+function renderCards(el, cards) {
+  const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  el.classList.remove('loading');
+  el.innerHTML = (cards || []).map((c, i) => `<div class="dcard t-${h(c.tone)}" style="animation-delay:${i * 40}ms"><div class="dl">${h(c.label)}</div>` +
+    `<div class="dv ${typeof c.value === 'string' && c.value.length > 7 ? 'sm' : ''}">${h(c.value)}</div><div class="dh">${h(c.hint)}</div></div>`).join('');
+}
+</script>

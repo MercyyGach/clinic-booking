@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Today’s visits · Lakeview Family Clinic</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&family=Sora:wght@500;700&display=swap" rel="stylesheet">
+<title>Clinique{% if clinic %} — {{ clinic.name }}{% endif %} · Doctor</title>
+{% include "scheduling/_head.html" %}
 <style>
 :root{--ink:#1c2a52;--soft:#56648a;--mist:#f3f6fc;--sky:#dce8fb;--blue:#3d6fd8;--lilac:#c9bcf2;--lilac-pale:#efeafb;--lilac-deep:#6a52c4;--sage:#bfe0cb;--sage-pale:#e6f3ea;--sage-deep:#2b7556;--white:#fff;--line:#dfe6f3}
 *{box-sizing:border-box}
@@ -82,27 +81,104 @@ textarea:disabled,input:disabled,select:disabled{background:#f6f8fc;color:var(--
 .choice[aria-pressed=true]{border-color:var(--lilac-deep);background:var(--lilac-pale)}
 .toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-90px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;transition:transform .3s;z-index:9;max-width:92vw}
 .toast.show{transform:translate(-50%,0)}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;background:#fff;border-radius:99px;padding:5px;margin:18px 0 14px;border:1px solid var(--line);width:fit-content;max-width:100%}
+.tabs button{border:0;background:none;font:700 .95rem "Nunito Sans";padding:10px 18px;border-radius:99px;cursor:pointer;color:var(--soft);transition:background .2s,color .2s}
+.tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+.pgrid{display:grid;grid-template-columns:370px 1fr;gap:20px;align-items:start}
+@media(max-width:900px){.pgrid{grid-template-columns:1fr}}
+.filters{background:#fff;border-radius:20px;padding:14px;margin-bottom:12px}
+.filters input[type=text]{margin-bottom:10px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fgrid label{margin:0;font-size:.74rem;color:var(--soft);font-weight:700}.fgrid select{width:100%;padding:8px 10px;font-size:.9rem}
+.prow{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;background:#fff;border:2px solid transparent;border-radius:16px;padding:11px 14px;margin-bottom:8px;transition:transform .15s,border-color .15s}
+.prow:hover{transform:translateX(3px)}.prow[aria-pressed=true]{border-color:var(--blue)}
+.prow b{display:block;font-size:1rem}.prow .meta{font-size:.84rem}
+.chips2{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip.warn{background:var(--lilac-pale);color:var(--lilac-deep)}.chip.off{background:#e8ebf2;color:var(--soft)}
+.count{color:var(--soft);font-size:.88rem;margin:4px 2px 10px}
+.minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:14px}
+.mini{background:var(--mist);border-radius:14px;padding:10px 12px}.mini b{display:block;font:700 1.05rem Sora,sans-serif}.mini span{font-size:.78rem;color:var(--soft)}
+details.vh{border:1.5px solid var(--line);border-radius:16px;padding:0;margin-bottom:10px;background:#fff}
+details.vh>summary{cursor:pointer;padding:12px 14px;list-style:none;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+details.vh>summary::-webkit-details-marker{display:none}
+details.vh>summary::before{content:"▸";color:var(--soft);transition:transform .15s}details.vh[open]>summary::before{transform:rotate(90deg)}
+details.vh .peek{flex-basis:100%;color:var(--soft);font-size:.88rem;padding-left:18px}details.vh[open] .peek{display:none}
+.vb{padding:0 16px 14px;border-top:1px solid var(--line)}
+.vb h4{margin:12px 0 0;font-size:.82rem;color:var(--soft)}.vb p{margin:2px 0 0;white-space:pre-wrap}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,100%);background:var(--mist);transform:translateX(105%);transition:transform .3s cubic-bezier(.2,.9,.3,1);z-index:20;overflow-y:auto;box-shadow:-12px 0 40px rgba(28,42,82,.2);padding:0 16px 40px}
+.drawer.open{transform:none}
+.dhead{position:sticky;top:0;background:var(--mist);padding:14px 0 10px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:2}
+#dscrim{z-index:19}
+.seg{display:inline-flex;background:#fff;border-radius:99px;padding:4px;border:1px solid var(--line);flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-weight:600;padding:9px 16px;border-radius:99px;cursor:pointer;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+a.btn{display:inline-block;text-decoration:none}a.btn[aria-disabled=true]{opacity:.5;pointer-events:none}
+.ptab{margin-top:4px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main class="wrap">
-  <span class="badge">Demo · fake data</span>
   <div class="top">
-    <div><h1 id="title">Today’s visits</h1><p class="sub" id="sub">Pick a visit to see the patient.</p></div>
+    <div>{% include "scheduling/_brand.html" %}<span class="badge" style="margin:8px 0 0">Demo · fake data</span></div>
     <div class="who"><span id="dname" style="font-weight:700;color:var(--ink)"></span><span class="me" id="me"></span><button class="btn ghost sm" id="out">Sign out</button></div>
   </div>
-  <div class="days" id="days"></div>
-  <div class="grid"><div><div id="offers"></div><div class="list" id="list" aria-live="polite"></div></div><section id="work"><div class="empty">Choose a visit on the left. The notes form changes to match whether it is a first visit or a follow-up.</div></section></div>
+  <div class="tabs" id="tabs" role="tablist">
+    <button role="tab" data-v="dash" aria-selected="true">Dashboard</button><button role="tab" data-v="visits" aria-selected="false">Visits</button>
+    <button role="tab" data-v="patients" aria-selected="false">My patients</button><button role="tab" data-v="reports" aria-selected="false">Reports</button>
+  </div>
+
+  <section id="v-dash">
+    <h1>Hello, <span id="hello"></span></h1><p class="sub" id="dsub">Here is how your day looks.</p>
+    <div class="dcards loading" id="cards" style="margin-top:14px"><div class="dcard"></div><div class="dcard"></div><div class="dcard"></div></div>
+    <div class="card" id="glance"></div>
+  </section>
+
+  <section id="v-visits" hidden>
+    <div><h1 id="title">Today’s visits</h1><p class="sub" id="sub">Pick a visit to see the patient.</p></div>
+    <div class="days" id="days"></div>
+    <div class="grid"><div><div id="offers"></div><div class="list" id="list" aria-live="polite"></div></div><section id="work"><div class="empty">Choose a visit on the left. The notes form changes to match whether it is a first visit or a follow-up.</div></section></div>
+  </section>
+
+  <section id="v-patients" hidden>
+    <div class="pgrid">
+      <div>
+        <div class="filters" id="pfilters">
+          <input type="text" id="pq" placeholder="Search by name, phone or email" autocomplete="off" aria-label="Search patients">
+          <div class="fgrid">
+            <div><label for="pstatus">Status</label><select id="pstatus"><option value="any">Any</option><option value="active">Active</option><option value="left">Left the practice</option><option value="deceased">Deceased</option></select></div>
+            <div><label for="pshow">Show</label><select id="pshow"><option value="all">All my patients</option><option value="upcoming">Has an upcoming visit</option><option value="none">No upcoming visit</option><option value="returning">Seen before</option><option value="new">Not seen yet</option></select></div>
+            <div><label for="pseen">Last seen</label><select id="pseen"><option value="any">Any time</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="older">Over 90 days ago</option><option value="never">Never</option></select></div>
+            <div><label for="psort">Sort by</label><select id="psort"><option value="name">Name</option><option value="recent">Most recently seen</option><option value="next">Next visit</option></select></div>
+          </div>
+          <div class="acts" style="margin-top:10px"><button class="btn link sm" id="pclear" type="button">Clear filters</button></div>
+        </div>
+        <div class="count" id="pcount" aria-live="polite"></div>
+        <div id="plist"></div>
+      </div>
+      <section id="pprofile" class="profile"><div class="empty">Choose a patient to see their details, medicines and every visit.</div></section>
+    </div>
+  </section>
+
+  <section id="v-reports" hidden></section>
 </main>
+<div class="scrim" id="dscrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dtitle">
+  <div class="dhead"><h2 id="dtitle" style="font-size:1.15rem">Full patient history</h2><button class="btn ghost sm" id="dclose">Close</button></div>
+  <div id="dbody" class="profile"></div>
+</aside>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="card" id="card"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+{% include "scheduling/_cards.html" %}
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const S = {docs: [], doc: null, today: null, day: null, appts: [], sel: null, d: null, offset: 0, tick: null, saveT: null};
+const S = {docs: [], doc: null, today: null, day: null, appts: [], sel: null, d: null, offset: 0, tick: null, saveT: null,
+  view: 'dash', cards: [], glance: {day: null, appts: []}, homeAt: 0, pid: null, prof: null, rep: {scope: 'all', detail: 'summary', pat: null},
+  pats: {rows: [], total: 0, more: false, loaded: false, ctl: null}};
 const csrf = () => (document.cookie.split('; ').find(c => c.startsWith('csrftoken=')) || '').split('=')[1] || '';
 async function api(url, body) {
   const r = await fetch(url, body ? {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}, body: JSON.stringify(body)} : {});
@@ -134,18 +210,21 @@ function renderDoctors() {
   $('#me').className = 'me s-' + S.me.status.replace(' ', '-'); $('#me').innerHTML = `<i class="dot"></i>${esc(S.me.status)}`;
 }
 function renderDays() {
-  const base = parse(S.today); let h = '', n = 0;
+  const base = parse(S.today); let h = '', n = 0, seen = false;
+  const chip = (d, label) => `<button class="day" data-d="${ymd(d)}" aria-pressed="${ymd(d) === S.day}"><span>${label}</span><b>${d.getDate()}</b></button>`;
   for (let i = 0; n < 5; i++) {
     const d = new Date(base); d.setDate(base.getDate() + i); if ([0, 6].includes(d.getDay())) continue; n++;
-    h += `<button class="day" data-d="${ymd(d)}" aria-pressed="${ymd(d) === S.day}"><span>${i === 0 ? 'Today' : d.toLocaleDateString('en-GB', {weekday: 'short'})}</span><b>${d.getDate()}</b></button>`;
+    if (ymd(d) === S.day) seen = true;
+    h += chip(d, i === 0 ? 'Today' : d.toLocaleDateString('en-GB', {weekday: 'short'}));
   }
+  if (!seen && S.day) { const d = parse(S.day); h += chip(d, d.toLocaleDateString('en-GB', {weekday: 'short', month: 'short'})); }
   $('#days').innerHTML = h;
 }
 function renderList() {
   $('#title').textContent = S.day === S.today ? 'Today’s visits' : 'Visits on ' + longDay(S.day);
   $('#sub').textContent = S.appts.length ? `${S.appts.length} booked. Tap a visit to open it.` : 'Nothing booked for this day.';
   $('#list').innerHTML = S.appts.length ? S.appts.map(a => `
-    <button class="visit k-${a.kind}" data-id="${a.id}" aria-pressed="${a.id === S.sel}">
+    <button class="visit k-${a.kind}" data-id="${a.id}" aria-pressed="${String(a.id) === String(S.sel)}">
       <span class="when">${hm(a.start)}–${hm(a.end)}</span><b>${esc(a.patient)}</b>
       <span class="row"><span class="chip ${a.kind === 'first' ? '' : 'fu'}">${KIND[a.kind]}</span><span class="pill p-${a.status}">${STATUS[a.status]}</span></span>
     </button>`).join('') : '<div class="empty">No visits. Enjoy the quiet.</div>';
@@ -153,7 +232,7 @@ function renderList() {
 async function loadList() {
   try { S.appts = (await api(`/api/doctor/day/?date=${S.day}`)).appointments; renderList(); } catch (e) { toast(e.message); }
 }
-async function refreshDoctors() { S.me = await api('/api/me/'); renderDoctors(); }
+async function refreshDoctors() { S.homeAt = 0; S.me = await api('/api/me/'); renderDoctors(); }
 
 function fieldHtml([key, label, type], vals, on) {
   const v = esc(vals[key] || ''), dis = on ? '' : 'disabled', id = 'f_' + key;
@@ -168,11 +247,11 @@ function renderWork() {
   const acts = {booked: `<button class="btn ghost" data-a="checkin">Check in</button><button class="btn" data-a="start">Start session</button><button class="btn ghost" data-a="noshow">Mark no-show</button>`,
                 checked_in: `<button class="btn" data-a="start">Start session</button><button class="btn ghost" data-a="noshow">Mark no-show</button>`}[d.status] || '';
   let h = `<div class="card"><div class="head"><div><div class="pname">${esc(p.name)}</div><div class="meta">${esc(p.phone)} · ${hm(d.start)}–${hm(d.end)} · ${longDay(d.start)}</div></div><span class="pill p-${d.status}">${STATUS[d.status]}</span></div>
-    ${p.allergies ? `<div class="allergy">Allergies: ${esc(p.allergies)}</div>` : ''}${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
+    ${p.allergies ? `<div class="allergy">Allergies: ${esc(p.allergies)}</div>` : ''}<div class="acts">${acts}<button class="btn ghost" data-hist="${p.id}">View full patient history</button></div></div>`;
   if (d.status === 'no_show') return $('#work').innerHTML = h + '<div class="empty">Marked as a no-show. It will count in the clinic’s no-show report.</div>';
   h += `<div class="banner ${d.kind}"><div><b>${INTRO[d.kind][0]} notes</b><span>${INTRO[d.kind][1]}</span></div></div>`;
   if (live) h += `<div class="card clock"><div class="track"><div class="fill" id="fill"></div></div><b id="clk"></b></div>`;
-  if (d.history.length) h += `<div class="card"><h3>Previous visits</h3><div class="tl">${d.history.map(x => `<div class="ev"><b>${longDay(x.date)}</b> · ${KIND[x.kind]}<br>${esc(x.summary)}<br>${x.meds.length ? `<small>Medicines: ${x.meds.map(m => esc(m.name + ' ' + m.dose)).join(', ')}</small><br>` : ''}${x.followup ? `<small>${esc(x.followup)}</small>` : ''}</div>`).join('')}</div></div>`;
+  if (d.history.length) h += `<div class="card"><div class="head"><h3>Previous visits</h3><button class="btn ghost sm" data-hist="${p.id}">View full patient history</button></div><p class="meta" style="margin:4px 0 10px">Short summaries only. Open the full history for the complete notes.</p><div class="tl">${d.history.map(x => `<div class="ev"><b>${longDay(x.date)}</b> · ${KIND[x.kind]}<br>${esc(x.summary)}<br>${x.meds.length ? `<small>Medicines: ${x.meds.map(m => esc(m.name + ' ' + m.dose)).join(', ')}</small><br>` : ''}${x.followup ? `<small>${esc(x.followup)}</small>` : ''}</div>`).join('')}</div></div>`;
   if (done) {
     const labels = Object.fromEntries(FORMS[d.kind].map(f => [f[0], f[1]]));
     h += `<div class="card ro"><h3>Signed notes</h3>${Object.entries(ss.fields).filter(([, v]) => v).map(([k, v]) => `<h4>${esc(labels[k] || k)}</h4><p>${esc(v)}</p>`).join('')}
@@ -227,24 +306,22 @@ async function act(action) {
 }
 
 /* freed times: the doctor decides whether to offer them to the next person in line */
-async function loadOffers() {
-  try {
-    const {offers} = await api('/api/doctor/offers/');
+function renderOffers(offers) {
     $('#offers').innerHTML = offers.map(o => { const mins = Math.max(1, Math.ceil((new Date(o.decide_by) - Date.now()) / 60000));
       return `<div class="offer"><b>A time opened up</b><br>${longDay(o.start)}, ${hm(o.start)}–${hm(o.end)}<br><small>Next in line: ${esc(o.patient)}. Held for you for ${mins} more min, then it goes back to everyone.</small>
       <div class="acts"><button class="btn sm" data-oc="${o.id}" data-ch="offer">Offer it to ${esc(o.patient.split(' ')[0])}</button><button class="btn ghost sm" data-oc="${o.id}" data-ch="leave">Leave it open</button></div></div>`; }).join('');
-  } catch (e) { /* signed out is handled by api() */ }
 }
+async function loadOffers() { try { renderOffers((await api('/api/doctor/offers/')).offers); } catch (e) { /* signed out is handled by api() */ } }
 $('#offers').addEventListener('click', async e => { const b = e.target.closest('[data-oc]'); if (!b) return;
   try { await api('/api/doctor/offers/decide/', {id: b.dataset.oc, choice: b.dataset.ch}); toast(b.dataset.ch === 'offer' ? 'Offered. They have 30 minutes to accept.' : 'Left open for everyone.'); } catch (x) { toast(x.message); }
   loadOffers(); });
-setInterval(loadOffers, 20000);
+setInterval(() => { if (!document.hidden) loadOffers(); }, 30000);  // calmer, and not while the tab is hidden
 
 /* discharge */
 function closeSheet() { $('#sheet').classList.remove('open'); $('#scrim').classList.remove('open'); }
-function openDischarge() {
+function openDischarge(pt, after) {
   let reason = '';
-  $('#card').innerHTML = `<h2 id="sheetTitle">Discharge ${esc(S.d.patient.name)}?</h2>
+  $('#card').innerHTML = `<h2 id="sheetTitle">Discharge ${esc(pt.name)}?</h2>
     <p class="meta">Their future visits will be cancelled and they will no longer appear when booking. This is recorded with your name and the time.</p>
     <button class="choice" data-r="left" aria-pressed="false">Left the practice</button><button class="choice" data-r="deceased" aria-pressed="false">Deceased</button>
     <div class="acts"><button class="btn" id="go" disabled>Confirm discharge</button><button class="btn ghost" id="stay">Keep patient</button></div>`;
@@ -253,13 +330,13 @@ function openDischarge() {
     document.querySelectorAll('.choice').forEach(x => x.setAttribute('aria-pressed', x === c)); $('#go').disabled = false; };
   $('#stay').onclick = closeSheet;
   $('#go').onclick = async () => {
-    try { const r = await api('/api/doctor/discharge/', {patient: S.d.patient.id, reason}); closeSheet();
+    try { const r = await api('/api/doctor/discharge/', {patient: pt.id, reason}); closeSheet();
       toast(r.cancelled ? `Discharged. ${r.cancelled} future visit${r.cancelled > 1 ? 's' : ''} cancelled.` : 'Patient discharged.');
-      S.sel = null; $('#work').innerHTML = '<div class="empty">Patient discharged. Choose another visit.</div>'; loadList(); }
+      S.homeAt = 0; if (after) after(); else { S.sel = null; $('#work').innerHTML = '<div class="empty">Patient discharged. Choose another visit.</div>'; loadList(); } }
     catch (e) { closeSheet(); toast(e.message); }
   };
 }
-$('#scrim').onclick = closeSheet; document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+$('#scrim').onclick = closeSheet; document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); closeDrawer(); } });
 
 /* wiring */
 $('#list').addEventListener('click', e => { const b = e.target.closest('.visit'); if (b) openVisit(b.dataset.id); });
@@ -268,14 +345,164 @@ $('#out').onclick = async () => { await api('/api/auth/logout/', {}); location.h
 $('#work').addEventListener('click', e => {
   const a = e.target.closest('[data-a]'); if (a) return act(a.dataset.a);
   if (e.target.closest('#addmed')) { $('#meds').insertAdjacentHTML('beforeend', medRow()); return; }
-  if (e.target.closest('#dis')) openDischarge();
+  if (e.target.closest('#dis')) openDischarge(S.d.patient);
 });
 $('#work').addEventListener('input', e => { if (!e.target.closest('#form')) return; const s = $('#saved'); if (s) s.textContent = 'Saving…'; clearTimeout(S.saveT); S.saveT = setTimeout(saveDraft, 800); });
 
+/* ======================= tabs, dashboard ======================= */
+const dmy = s => parse(s.slice(0, 10)).toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
+const dmyHm = s => `${parse(s.slice(0, 10)).toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'})}, ${hm(s)}`;
+const PSTATUS = {active: 'Active', left: 'Left the practice', deceased: 'Deceased'};
+
+function showView(v) {
+  S.view = v;
+  ['dash', 'visits', 'patients', 'reports'].forEach(k => { $('#v-' + k).hidden = k !== v; });
+  document.querySelectorAll('#tabs [data-v]').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
+  if (v === 'dash') refreshDash();
+  if (v === 'patients' && !S.pats.loaded) loadPatients(true);
+  if (v === 'reports') renderReports();
+}
+function applyHome(h) {
+  S.me = h.me; S.cards = h.cards; S.glance = {day: h.day, appts: h.appointments}; S.homeAt = Date.now();
+  renderDoctors(); renderOffers(h.offers);
+  $('#hello').textContent = h.me.name;
+}
+function renderDash() {
+  renderCards($('#cards'), S.cards);
+  const g = S.glance;
+  $('#glance').innerHTML = `<div class="head"><h3>Visits on ${esc(longDay(g.day))}</h3><button class="btn ghost sm" data-vgo="visits">Open visits</button></div><div style="margin-top:12px">` +
+    (g.appts.length ? g.appts.slice(0, 8).map(a => `<button class="visit k-${a.kind}" data-gv="${a.id}" style="margin-bottom:8px"><span class="when">${hm(a.start)}–${hm(a.end)}</span><b>${esc(a.patient)}</b><span class="row"><span class="chip ${a.kind === 'first' ? '' : 'fu'}">${KIND[a.kind]}</span><span class="pill p-${a.status}">${STATUS[a.status]}</span></span></button>`).join('')
+      : '<p class="meta">Nothing booked for this day.</p>') + '</div>';
+}
+async function refreshDash() {
+  if (Date.now() - S.homeAt < 15000) return renderDash();
+  try { applyHome(await api('/api/doctor/home/')); } catch (e) { /* keep what we have */ }
+  renderDash();
+}
+async function openVisitFrom(id, iso) { S.day = iso.slice(0, 10); showView('visits'); renderDays(); await loadList(); openVisit(id); }
+
+/* ======================= my patients ======================= */
+function patientParams(offset) {
+  const v = id => $('#' + id).value;
+  return new URLSearchParams({q: v('pq'), status: v('pstatus'), show: v('pshow'), seen: v('pseen'), sort: v('psort'), offset, limit: 25});
+}
+async function loadPatients(reset) {
+  const P = S.pats; if (reset) P.rows = [];
+  if (P.ctl) P.ctl.abort(); const ctl = P.ctl = new AbortController();
+  $('#pcount').textContent = 'Loading…';
+  try {
+    const r = await fetch('/api/doctor/patients/?' + patientParams(P.rows.length), {signal: ctl.signal});
+    if (r.status === 401) { location.href = '/login/?expired=1'; return; }
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Could not load patients.');
+    P.rows = P.rows.concat(j.patients); P.total = j.total; P.more = j.has_more; P.loaded = true; renderPatients();
+  } catch (e) { if (e.name !== 'AbortError') { $('#pcount').textContent = ''; toast(e.message); } }
+}
+function renderPatients() {
+  const P = S.pats;
+  $('#pcount').textContent = P.total ? `Showing ${P.rows.length} of ${P.total} patient${P.total > 1 ? 's' : ''}` : '';
+  $('#plist').innerHTML = P.rows.length ? P.rows.map(p => `<button class="prow" data-pid="${p.id}" aria-pressed="${p.id === S.pid}">
+      <b>${esc(p.name)}</b><span class="meta">${esc(p.phone)}</span>
+      <span class="meta" style="display:block">${p.visits} visit${p.visits === 1 ? '' : 's'}${p.last_visit ? ' · last ' + esc(dmy(p.last_visit)) : ''}${p.next_visit ? ' · next ' + esc(dmyHm(p.next_visit)) : ''}</span>
+      <span class="chips2">${p.status !== 'active' ? `<span class="chip off">${PSTATUS[p.status]}</span>` : ''}${p.allergy ? '<span class="chip warn">Allergies</span>' : ''}${p.visits === 0 ? '<span class="chip">Not seen yet</span>' : ''}</span></button>`).join('')
+      + (P.more ? '<button class="btn ghost" id="pmore" style="width:100%">Show more patients</button>' : '')
+    : '<div class="empty">No patients match. <button class="btn link sm" data-clear="1">Clear the filters</button></div>';
+}
+async function openPatient(id) {
+  S.pid = id; renderPatients();
+  $('#pprofile').innerHTML = '<div class="empty">Loading…</div>';
+  try { S.prof = await api(`/api/doctor/patient/?id=${id}`); $('#pprofile').innerHTML = profileHtml(S.prof, {discharge: true}); if (innerWidth < 900) $('#pprofile').scrollIntoView({behavior: 'smooth'}); }
+  catch (e) { $('#pprofile').innerHTML = ''; toast(e.message); }
+}
+function clearFilters() { $('#pq').value = ''; ['pstatus', 'pshow', 'pseen'].forEach(i => $('#' + i).value = (i === 'pstatus' ? 'any' : i === 'pshow' ? 'all' : 'any')); $('#psort').value = 'name'; loadPatients(true); }
+
+/* One patient, everything: used in the My patients tab and in the full-history drawer. */
+function profileHtml(d, o = {}) {
+  const p = d.patient, s = d.stats, mini = (v, l) => `<div class="mini"><b>${esc(v)}</b><span>${l}</span></div>`;
+  const med = m => esc([m.name, m.dose, m.how].filter(Boolean).join(' · '));
+  const upcoming = d.upcoming.length ? `<div class="card"><h3>Upcoming visits</h3>${d.upcoming.map(u => `<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0"><span><b>${esc(dmyHm(u.start))}</b> <span class="chip ${u.kind === 'first' ? '' : 'fu'}">${KIND[u.kind]}</span></span><button class="btn ghost sm" data-ov="${u.id}" data-od="${u.start}">Open visit</button></div>`).join('')}</div>` : '';
+  const visit = (v, i) => {
+    const first = (v.fields.find(f => f.key === 'plan') || v.fields[0] || {}).value || '';
+    return `<details class="vh" ${i === 0 ? 'open' : ''}><summary><b>${esc(dmy(v.date))}</b><span class="chip ${v.kind === 'first' ? '' : 'fu'}">${KIND[v.kind]}</span><span class="pill p-${v.status}">${STATUS[v.status]}</span>${first ? `<span class="peek">${esc(first.length > 140 ? first.slice(0, 140) + '…' : first)}</span>` : ''}</summary>
+      <div class="vb">${v.status === 'no_show' ? '<p>Did not attend.</p>' : ''}
+      ${v.fields.map(f => `<h4>${esc(f.label)}</h4><p>${esc(f.value)}</p>`).join('')}
+      ${v.meds.length ? `<h4>Medicines</h4>${v.meds.map(m => `<p>${med(m)}</p>`).join('')}` : ''}
+      ${v.followup || v.weeks ? `<h4>Follow-up</h4><p>${esc((v.weeks ? 'In ' + v.weeks + ' weeks. ' : '') + v.followup)}</p>` : ''}
+      ${v.addenda.map(a => `<div class="add"><small>Addendum · ${esc(dmy(a.at))}, ${hm(a.at)}</small><p>${esc(a.text)}</p></div>`).join('')}
+      ${v.signed_at ? `<p class="meta" style="margin-top:10px">Signed ${esc(dmy(v.signed_at))}, ${hm(v.signed_at)}</p>` : ''}</div></details>`;
+  };
+  return `<div class="card"><div class="head"><div><div class="pname">${esc(p.name)}</div><div class="meta">${esc(p.phone)}${p.email ? ' · ' + esc(p.email) : ''}${p.consent_at ? ' · Consent recorded ' + esc(dmy(p.consent_at)) : ''}</div></div>
+      <span class="pill ${p.status === 'active' ? 'p-completed' : 'p-no_show'}">${PSTATUS[p.status] || p.status}</span></div>
+    ${p.allergies ? `<div class="allergy">Allergies: ${esc(p.allergies)}</div>` : ''}
+    <div class="minis">${mini(s.visits, 'Visits')}${mini(s.last_visit ? dmy(s.last_visit) : 'None', 'Last visit')}${mini(s.next_visit ? dmyHm(s.next_visit) : 'None booked', 'Next visit')}${mini(s.no_shows, 'No-shows')}</div>
+    <div class="acts"><a class="btn sm" href="/api/doctor/report.pdf?patient=${p.id}" download>Download PDF report</a>${o.discharge && p.status === 'active' ? '<button class="btn link sm" data-pdis="1">Discharge…</button>' : ''}</div></div>
+    <div class="card"><h3>Current medicines</h3>${d.current_meds.length ? d.current_meds.map(m => `<p style="margin:4px 0">${med(m)}</p>`).join('') : '<p class="meta" style="margin:4px 0 0">None recorded.</p>'}</div>
+    ${upcoming}
+    <div class="card"><div class="head"><h3>Visit history (${d.history.length})</h3><span><button class="btn link sm" data-exp="1">Expand all</button><button class="btn link sm" data-exp="0">Collapse all</button></span></div>
+      <div style="margin-top:10px">${d.history.length ? d.history.map(visit).join('') : '<p class="meta">No visits with you yet.</p>'}</div></div>`;
+}
+
+/* the full-history drawer, opened from a visit */
+function closeDrawer() { $('#drawer').classList.remove('open'); $('#dscrim').classList.remove('open'); document.body.style.overflow = ''; }
+async function openHistory(id) {
+  $('#dtitle').textContent = 'Full patient history'; $('#dbody').innerHTML = '<div class="empty">Loading the full history…</div>';
+  $('#drawer').classList.add('open'); $('#dscrim').classList.add('open'); document.body.style.overflow = 'hidden'; $('#dclose').focus();
+  try { const d = await api(`/api/doctor/patient/?id=${id}`); $('#dtitle').textContent = d.patient.name + ' · full history'; $('#dbody').innerHTML = profileHtml(d); }
+  catch (e) { closeDrawer(); toast(e.message); }
+}
+
+/* ======================= reports ======================= */
+function renderReports() {
+  const R = S.rep, one = R.scope === 'one';
+  $('#v-reports').innerHTML = `<div class="card" style="max-width:640px"><h2>Download a report</h2><p class="meta">A PDF with each patient’s details, current medicines and visit notes. Only your own patients are included, and every download is recorded.</p>
+    <label>Which patients?</label><div class="seg" id="rscope"><button data-rs="all" aria-pressed="${!one}">All my patients</button><button data-rs="one" aria-pressed="${one}">One patient</button></div>
+    ${one ? `<label for="rq">Find a patient</label><input type="text" id="rq" placeholder="Name or phone" autocomplete="off"><div id="rres"></div>${R.pat ? `<div class="allergy" style="background:var(--sage-pale);border-color:var(--sage-deep)">Report for <b>${esc(R.pat.name)}</b> <button class="btn link sm" data-rclear="1">Change</button></div>` : ''}`
+      : `<label>How much detail?</label><div class="seg" id="rdetail"><button data-rd="summary" aria-pressed="${R.detail === 'summary'}">Summary list</button><button data-rd="full" aria-pressed="${R.detail === 'full'}">Full records</button></div>
+         <p class="meta" style="margin-top:8px">${R.detail === 'summary' ? 'One row per patient with their latest plan. Short.' : 'Every visit’s complete notes for every patient. This can be long.'}</p>`}
+    <div class="acts"><a class="btn" id="rgo" download href="${reportUrl()}" ${one && !R.pat ? 'aria-disabled="true"' : ''}>Download PDF</a></div></div>`;
+}
+const reportUrl = () => { const R = S.rep; return R.scope === 'one' ? (R.pat ? `/api/doctor/report.pdf?patient=${R.pat.id}` : '#') : `/api/doctor/report.pdf?patient=all&detail=${R.detail}`; };
+let rqT; async function searchReportPatient(q) {
+  clearTimeout(rqT); rqT = setTimeout(async () => {
+    const box = $('#rres'); if (!box) return; if (q.trim().length < 2) { box.innerHTML = ''; return; }
+    try { const j = await api('/api/doctor/patients/?limit=8&q=' + encodeURIComponent(q)); S.rep.found = j.patients;
+      box.innerHTML = j.patients.length ? j.patients.map(p => `<button class="choice" data-rp="${p.id}" aria-pressed="false">${esc(p.name)} <small class="meta">${esc(p.phone)}</small></button>`).join('') : '<p class="meta">No patient found.</p>'; } catch (e) { toast(e.message); }
+  }, 250);
+}
+
+/* ======================= wiring for the new parts ======================= */
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) showView(b.dataset.v); });
+$('#dclose').onclick = closeDrawer; $('#dscrim').onclick = closeDrawer;
+let pqT; $('#pfilters').addEventListener('input', e => { if (e.target.id === 'pq') { clearTimeout(pqT); pqT = setTimeout(() => loadPatients(true), 250); } });
+$('#pfilters').addEventListener('change', e => { if (e.target.tagName === 'SELECT') loadPatients(true); });
+$('#pclear').onclick = clearFilters;
+$('#plist').addEventListener('click', e => {
+  if (e.target.closest('#pmore')) return loadPatients(false);
+  if (e.target.closest('[data-clear]')) return clearFilters();
+  const r = e.target.closest('.prow'); if (r) openPatient(+r.dataset.pid);
+});
+$('#v-reports').addEventListener('click', e => {
+  const R = S.rep, t = e.target;
+  let b;
+  if ((b = t.closest('[data-rs]'))) { R.scope = b.dataset.rs; return renderReports(); }
+  if ((b = t.closest('[data-rd]'))) { R.detail = b.dataset.rd; return renderReports(); }
+  if ((b = t.closest('[data-rp]'))) { R.pat = R.found.find(p => p.id === +b.dataset.rp); return renderReports(); }
+  if (t.closest('[data-rclear]')) { R.pat = null; return renderReports(); }
+});
+$('#v-reports').addEventListener('input', e => { if (e.target.id === 'rq') searchReportPatient(e.target.value); });
+document.addEventListener('click', e => {
+  const t = e.target; let b;
+  if ((b = t.closest('[data-hist]'))) return openHistory(b.dataset.hist);
+  if ((b = t.closest('[data-ov]'))) { closeDrawer(); return openVisitFrom(+b.dataset.ov, b.dataset.od); }
+  if ((b = t.closest('[data-gv]'))) return openVisitFrom(+b.dataset.gv, S.glance.day);
+  if ((b = t.closest('[data-vgo]'))) return showView(b.dataset.vgo);
+  if ((b = t.closest('[data-exp]'))) { b.closest('.profile').querySelectorAll('details.vh').forEach(x => { x.open = b.dataset.exp === '1'; }); return; }
+  if (t.closest('[data-pdis]')) { const pt = S.prof.patient; return openDischarge(pt, () => { loadPatients(true); openPatient(pt.id); }); }
+});
+
 (async function boot() {
-  S.me = await api('/api/me/'); S.today = S.day = S.me.today;
-  let d = parse(S.today); while ([0, 6].includes(d.getDay())) d.setDate(d.getDate() + 1); S.day = ymd(d);
-  renderDoctors(); renderDays(); loadList(); loadOffers();
+  const h = await api('/api/doctor/home/');           // me + cards + the day's visits + freed times, in one round trip
+  S.today = h.me.today; S.day = h.day; S.appts = h.appointments; applyHome(h);
+  renderDays(); renderList(); renderDash();
 })();
 </script>
 </body>

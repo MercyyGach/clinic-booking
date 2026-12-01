@@ -5,6 +5,13 @@ from . import views
 urlpatterns = [
     path("", views.index, name="index"),
     path("login/", views.login_page, name="login"),
+    path("favicon.svg", views.favicon),
+    path("favicon.ico", views.favicon),
+    path("api/dashboard/", views.dashboard_cards),
+    path("api/doctor/home/", views.doctor_home),
+    path("api/doctor/patients/", views.doctor_patients),
+    path("api/doctor/patient/", views.doctor_patient),
+    path("api/doctor/report.pdf", views.doctor_report),
     path("doctor/", views.doctor_page, name="doctor"),
     path("api/auth/login/", views.auth_login),
     path("api/auth/verify/", views.auth_verify),

@@ -1,0 +1,17 @@
+{% extends "accounts/base.html" %}
+{% block title %}Set up two-factor authentication{% endblock %}
+{% block content %}
+  <h1>Set up two-factor authentication</h1>
+  <p class="lede">Your role requires an authenticator app (e.g. Google Authenticator, Authy) in addition to your password. Scan the code below, then enter the 6-digit code it shows.</p>
+  <div class="qr-wrap">
+    <img src="data:image/png;base64,{{ qr_b64 }}" alt="QR code for authenticator app" width="180" height="180">
+    <span class="secret-key">Manual key: {{ secret }}</span>
+  </div>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <label for="{{ form.token.id_for_label }}">{{ form.token.label }}</label>
+    {{ form.token }}
+    {% if form.token.errors %}<ul class="errorlist">{% for error in form.token.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    <button type="submit">Confirm and enable</button>
+  </form>
+{% endblock %}

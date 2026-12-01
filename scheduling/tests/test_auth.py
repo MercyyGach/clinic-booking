@@ -96,4 +96,6 @@ class Settings(SimpleTestCase):
     def test_security_settings(self):
         self.assertTrue(settings.PASSWORD_HASHERS[0].endswith("Argon2PasswordHasher"))
         self.assertEqual(settings.SESSION_COOKIE_AGE, 900)
-        self.assertTrue(settings.SESSION_SAVE_EVERY_REQUEST)
+        # the 15-minute idle timer is renewed by SessionRefreshMiddleware (at most once a minute), not on every request
+        self.assertFalse(settings.SESSION_SAVE_EVERY_REQUEST)
+        self.assertIn("scheduling.middleware.SessionRefreshMiddleware", settings.MIDDLEWARE)

@@ -1,0 +1,24 @@
+{% extends "accounts/base.html" %}
+{% block title %}Apply as a Doctor{% endblock %}
+{% block content %}
+  <h1>Apply to join as a doctor</h1>
+  <p class="lede">
+    Submitting this form does not grant immediate access. After you verify your
+    email, a superadmin reviews your professional details before your account
+    is approved.
+  </p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for field in form %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<p class="helptext">{{ field.help_text }}</p>{% endif %}
+      {% if field.errors %}<ul class="errorlist">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    {% endfor %}
+    <button type="submit">Submit application</button>
+  </form>
+  <p class="footer-links">
+    Already have an account? <a href="{% url 'accounts:login' %}">Log in</a><br>
+    Registering as a patient instead? <a href="{% url 'accounts:register' %}">Patient sign up</a>
+  </p>
+{% endblock %}

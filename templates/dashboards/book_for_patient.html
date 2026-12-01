@@ -1,0 +1,201 @@
+{% extends "dashboards/base.html" %}
+{% block title %}Book / View Open Slots{% endblock %}
+{% block content %}
+  <h1>{% if doctor_locked %}Your schedule{% else %}Book an appointment for a patient{% endif %}</h1>
+  <p class="lede">
+    {% if doctor_locked %}
+      Browse your own open slots below, or search for a patient to book one directly.
+    {% else %}
+      Find a patient, choose a doctor and time, and book on their behalf.
+    {% endif %}
+  </p>
+
+  <div class="panel">
+    <div class="form-row">
+      <div>
+        <label for="doctor-select">Doctor</label>
+        {% if doctor_locked %}
+          <select id="doctor-select" disabled><option value="{{ locked_doctor_id }}">Dr. {{ locked_doctor_name }} (you)</option></select>
+        {% else %}
+          <select id="doctor-select"><option value="">Loading doctors...</option></select>
+        {% endif %}
+      </div>
+      <div>
+        <label for="type-select">Appointment type</label>
+        <select id="type-select"><option value="">Loading types...</option></select>
+      </div>
+      <div>
+        <label for="date-input">Date</label>
+        <input type="date" id="date-input">
+      </div>
+    </div>
+
+    <button id="find-slots-btn" type="button">Show open slots</button>
+    <div id="slots-container" style="margin-top: 20px;"></div>
+  </div>
+
+  <div class="panel" id="patient-panel" style="display:none;">
+    <h2>Booking for</h2>
+    <div class="form-row">
+      <div style="flex:2;">
+        <label for="patient-search">Search patient (name, email, or phone)</label>
+        <input type="text" id="patient-search" placeholder="Start typing...">
+        <div id="patient-results"></div>
+      </div>
+    </div>
+    <div id="selected-patient" style="margin-top: 10px; font-weight: 600;"></div>
+    <button id="confirm-book-btn" type="button" style="display:none;">Confirm booking</button>
+    <div id="booking-message"></div>
+  </div>
+
+  <style>
+    .form-row { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 12px; }
+    .form-row > div { flex: 1; min-width: 180px; }
+    .form-row label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .form-row select, .form-row input {
+      width: 100%; padding: 8px 10px; border: 1px solid #d7dae0; border-radius: 8px; font-size: 14px;
+    }
+    #find-slots-btn, #confirm-book-btn {
+      background: var(--blue, #2f6fb0); color: #fff; border: none; padding: 10px 18px;
+      border-radius: 8px; font-weight: 600; cursor: pointer; margin-top: 8px;
+    }
+    #find-slots-btn:hover, #confirm-book-btn:hover { opacity: 0.9; }
+    .slot-btn {
+      display: inline-block; margin: 4px; padding: 8px 14px; border: 1px solid var(--blue, #2f6fb0);
+      color: var(--blue, #2f6fb0); border-radius: 999px; background: #fff; cursor: pointer; font-size: 13px;
+    }
+    .slot-btn:hover, .slot-btn.selected { background: var(--blue, #2f6fb0); color: #fff; }
+    #patient-results { border: 1px solid #d7dae0; border-radius: 8px; margin-top: 6px; max-height: 160px; overflow-y: auto; }
+    .patient-result { padding: 8px 12px; cursor: pointer; font-size: 14px; }
+    .patient-result:hover { background: var(--grey-light, #f4f5f7); }
+    #booking-message { margin-top: 14px; font-size: 14px; }
+    #booking-message.success { color: #184a30; }
+    #booking-message.error { color: #b3261e; }
+  </style>
+
+  <script>
+    function getCookie(name) {
+      const match = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+      return match ? match.pop() : '';
+    }
+    const csrftoken = getCookie('csrftoken');
+    const doctorLocked = {{ doctor_locked|yesno:"true,false" }};
+    let selectedPatientId = null;
+    let selectedSlot = null;
+
+    async function loadDoctors() {
+      if (doctorLocked) return;
+      const res = await fetch('/api/doctors/');
+      const doctors = await res.json();
+      const select = document.getElementById('doctor-select');
+      select.innerHTML = '<option value="">Select a doctor</option>' + doctors.map(d =>
+        `<option value="${d.id}">Dr. ${d.name} — ${d.department}</option>`
+      ).join('');
+    }
+
+    async function loadTypes() {
+      const res = await fetch('/api/appointments/types/');
+      const types = await res.json();
+      const select = document.getElementById('type-select');
+      select.innerHTML = '<option value="">Select a type</option>' + types.map(t =>
+        `<option value="${t.id}">${t.name} (${t.default_duration_minutes} min)</option>`
+      ).join('');
+    }
+
+    async function findSlots() {
+      const doctorId = document.getElementById('doctor-select').value;
+      const typeId = document.getElementById('type-select').value;
+      const date = document.getElementById('date-input').value;
+      const container = document.getElementById('slots-container');
+      document.getElementById('patient-panel').style.display = 'none';
+      selectedSlot = null;
+
+      if (!doctorId || !typeId || !date) {
+        container.innerHTML = '<p class="empty-state">Choose a doctor, type, and date first.</p>';
+        return;
+      }
+      container.innerHTML = '<p class="empty-state">Loading...</p>';
+      const res = await fetch(`/api/appointments/slots/?doctor_id=${doctorId}&appointment_type_id=${typeId}&date=${date}`);
+      if (!res.ok) {
+        const err = await res.json();
+        container.innerHTML = `<p class="empty-state">${err.detail || 'Could not load slots.'}</p>`;
+        return;
+      }
+      const slots = await res.json();
+      if (slots.length === 0) {
+        container.innerHTML = '<p class="empty-state">No open slots on that date.</p>';
+        return;
+      }
+      container.innerHTML = slots.map(s =>
+        `<button class="slot-btn" data-start="${s.start_time}">${new Date(s.start_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</button>`
+      ).join('');
+      container.querySelectorAll('.slot-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          container.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          selectedSlot = btn.dataset.start;
+          document.getElementById('patient-panel').style.display = 'block';
+        });
+      });
+    }
+
+    let searchTimeout;
+    document.getElementById('patient-search').addEventListener('input', (e) => {
+      clearTimeout(searchTimeout);
+      const q = e.target.value.trim();
+      const results = document.getElementById('patient-results');
+      if (q.length < 2) { results.innerHTML = ''; return; }
+      searchTimeout = setTimeout(async () => {
+        const res = await fetch(`/api/patients/search/?q=${encodeURIComponent(q)}`);
+        const patients = await res.json();
+        results.innerHTML = patients.map(p =>
+          `<div class="patient-result" data-id="${p.id}" data-name="${p.name}">${p.name} — ${p.email || p.phone_number || ''}</div>`
+        ).join('') || '<div class="patient-result">No matches.</div>';
+        results.querySelectorAll('.patient-result[data-id]').forEach(el => {
+          el.addEventListener('click', () => {
+            selectedPatientId = el.dataset.id;
+            document.getElementById('selected-patient').textContent = `Selected: ${el.dataset.name}`;
+            document.getElementById('confirm-book-btn').style.display = 'inline-block';
+            results.innerHTML = '';
+            document.getElementById('patient-search').value = el.dataset.name;
+          });
+        });
+      }, 250);
+    });
+
+    document.getElementById('confirm-book-btn').addEventListener('click', async () => {
+      const message = document.getElementById('booking-message');
+      if (!selectedPatientId || !selectedSlot) return;
+      const doctorId = document.getElementById('doctor-select').value;
+      const typeId = document.getElementById('type-select').value;
+
+      const res = await fetch('/api/appointments/book-for-patient/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken },
+        body: JSON.stringify({
+          patient_id: selectedPatientId, doctor_id: doctorId,
+          appointment_type_id: typeId, start_time: selectedSlot,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        message.className = 'success';
+        message.textContent = 'Appointment booked.';
+        setTimeout(() => window.location.href = '/', 1200);
+      } else {
+        message.className = 'error';
+        message.textContent = data.detail || 'Could not book that slot.';
+      }
+    });
+
+    document.getElementById('find-slots-btn').addEventListener('click', findSlots);
+    document.getElementById('date-input').valueAsDate = new Date();
+    loadDoctors();
+    loadTypes();
+    if (doctorLocked) {
+      // A doctor's own schedule is immediately useful without extra clicks -
+      // show today's open slots as soon as a type is picked isn't required,
+      // but we can at least default the type list load so one click gets there.
+    }
+  </script>
+{% endblock %}

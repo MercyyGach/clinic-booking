@@ -1,0 +1,134 @@
+{% extends "dashboards/base.html" %}
+{% block title %}Book an Appointment{% endblock %}
+{% block content %}
+  <h1>Book an appointment</h1>
+  <p class="lede">Choose a doctor, appointment type, and a date to see available times.</p>
+
+  <div class="panel" id="booking-panel">
+    <div class="form-row">
+      <div>
+        <label for="doctor-select">Doctor</label>
+        <select id="doctor-select"><option value="">Loading doctors...</option></select>
+      </div>
+      <div>
+        <label for="type-select">Appointment type</label>
+        <select id="type-select"><option value="">Loading types...</option></select>
+      </div>
+      <div>
+        <label for="date-input">Date</label>
+        <input type="date" id="date-input">
+      </div>
+    </div>
+
+    <button id="find-slots-btn" type="button">Find available times</button>
+
+    <div id="slots-container" style="margin-top: 20px;"></div>
+    <div id="booking-message"></div>
+  </div>
+
+  <style>
+    .form-row { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 12px; }
+    .form-row > div { flex: 1; min-width: 180px; }
+    .form-row label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .form-row select, .form-row input {
+      width: 100%; padding: 8px 10px; border: 1px solid #d7dae0; border-radius: 8px; font-size: 14px;
+    }
+    #find-slots-btn {
+      background: var(--blue, #2f6fb0); color: #fff; border: none; padding: 10px 18px;
+      border-radius: 8px; font-weight: 600; cursor: pointer;
+    }
+    #find-slots-btn:hover { opacity: 0.9; }
+    .slot-btn {
+      display: inline-block; margin: 4px; padding: 8px 14px; border: 1px solid var(--blue, #2f6fb0);
+      color: var(--blue, #2f6fb0); border-radius: 999px; background: #fff; cursor: pointer; font-size: 13px;
+    }
+    .slot-btn:hover { background: var(--blue, #2f6fb0); color: #fff; }
+    #booking-message { margin-top: 14px; font-size: 14px; }
+    #booking-message.success { color: #184a30; }
+    #booking-message.error { color: #b3261e; }
+  </style>
+
+  <script>
+    function getCookie(name) {
+      const match = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+      return match ? match.pop() : '';
+    }
+    const csrftoken = getCookie('csrftoken');
+
+    async function loadDoctors() {
+      const res = await fetch('/api/doctors/');
+      const doctors = await res.json();
+      const select = document.getElementById('doctor-select');
+      select.innerHTML = '<option value="">Select a doctor</option>' + doctors.map(d =>
+        `<option value="${d.id}">Dr. ${d.name} — ${d.department}</option>`
+      ).join('');
+    }
+
+    async function loadTypes() {
+      const res = await fetch('/api/appointments/types/');
+      const types = await res.json();
+      const select = document.getElementById('type-select');
+      select.innerHTML = '<option value="">Select a type</option>' + types.map(t =>
+        `<option value="${t.id}">${t.name} (${t.default_duration_minutes} min)</option>`
+      ).join('');
+    }
+
+    async function findSlots() {
+      const doctorId = document.getElementById('doctor-select').value;
+      const typeId = document.getElementById('type-select').value;
+      const date = document.getElementById('date-input').value;
+      const container = document.getElementById('slots-container');
+      const message = document.getElementById('booking-message');
+      message.textContent = '';
+      message.className = '';
+
+      if (!doctorId || !typeId || !date) {
+        container.innerHTML = '<p class="empty-state">Please choose a doctor, type, and date first.</p>';
+        return;
+      }
+
+      container.innerHTML = '<p class="empty-state">Loading available times...</p>';
+      const res = await fetch(`/api/appointments/slots/?doctor_id=${doctorId}&appointment_type_id=${typeId}&date=${date}`);
+      if (!res.ok) {
+        const err = await res.json();
+        container.innerHTML = `<p class="empty-state">${err.detail || 'Could not load slots.'}</p>`;
+        return;
+      }
+      const slots = await res.json();
+      if (slots.length === 0) {
+        container.innerHTML = '<p class="empty-state">No available times on that date. Try another day.</p>';
+        return;
+      }
+      container.innerHTML = slots.map(s =>
+        `<button class="slot-btn" data-start="${s.start_time}">${new Date(s.start_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</button>`
+      ).join('');
+
+      container.querySelectorAll('.slot-btn').forEach(btn => {
+        btn.addEventListener('click', () => bookSlot(doctorId, typeId, btn.dataset.start));
+      });
+    }
+
+    async function bookSlot(doctorId, typeId, startTime) {
+      const message = document.getElementById('booking-message');
+      const res = await fetch('/api/appointments/book/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken },
+        body: JSON.stringify({ doctor_id: doctorId, appointment_type_id: typeId, start_time: startTime }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        message.className = 'success';
+        message.textContent = 'Appointment booked! Redirecting to your dashboard...';
+        setTimeout(() => window.location.href = '/', 1200);
+      } else {
+        message.className = 'error';
+        message.textContent = data.detail || 'That slot could not be booked - it may have just been taken.';
+      }
+    }
+
+    document.getElementById('find-slots-btn').addEventListener('click', findSlots);
+    document.getElementById('date-input').valueAsDate = new Date();
+    loadDoctors();
+    loadTypes();
+  </script>
+{% endblock %}

@@ -78,6 +78,9 @@ class Patient(models.Model):
     consent_recorded_at = models.DateTimeField(null=True, blank=True)  # Data Protection Act consent
     consent_recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
+    class Meta:
+        indexes = [models.Index(fields=["clinic", "full_name"])]
+
     def __str__(self):
         return self.full_name
 
@@ -116,7 +119,8 @@ class Appointment(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, null=True)
 
     class Meta:
-        indexes = [models.Index(fields=["doctor", "starts_at"])]
+        indexes = [models.Index(fields=["doctor", "starts_at"]), models.Index(fields=["clinic", "starts_at"]),
+                   models.Index(fields=["patient", "status"]), models.Index(fields=["doctor", "patient"])]
         constraints = [models.CheckConstraint(condition=Q(ends_at__gt=F("starts_at")), name="appt_ends_after_start")]
 
 
@@ -151,6 +155,9 @@ class SlotOffer(models.Model):
     decide_by = models.DateTimeField()
     expires_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["doctor", "status"])]
 
 
 class Reminder(models.Model):
@@ -220,6 +227,9 @@ class AuditLog(models.Model):
     at = models.DateTimeField()
     prev_hash = models.CharField(max_length=64)
     hash = models.CharField(max_length=64, unique=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["clinic", "at"])]
 
     def save(self, *args, **kwargs):
         if self.pk:

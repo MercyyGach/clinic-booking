@@ -1,0 +1,8 @@
+Hi {{ user.first_name|default:user.username }},
+
+An account has been created for you on Clinique as a {{ user.get_role_display }}.
+
+Set your password to activate your account:
+{{ set_password_url }}
+
+If you weren't expecting this, contact the facility administrator.

@@ -1,0 +1,31 @@
+{% extends "dashboards/base.html" %}
+{% block title %}Application Status{% endblock %}
+{% block content %}
+  {% if doctor and doctor.application_status == "rejected" %}
+    <h1>Application not approved</h1>
+    <div class="panel">
+      <p>Your doctor application was reviewed and was not approved.</p>
+      {% if doctor.rejection_reason %}
+        <p><strong>Reason given:</strong> {{ doctor.rejection_reason }}</p>
+      {% endif %}
+      <p class="empty-state">If you believe this is a mistake, contact the facility administrator directly.</p>
+    </div>
+  {% else %}
+    <h1>Application pending review</h1>
+    <div class="panel">
+      <p>Thanks for applying, {{ user.get_full_name|default:user.username }}. Your account is verified,
+        but a superadmin still needs to review your professional details before you can access the
+        doctor dashboard, appointments, or any patient information.</p>
+      <p class="empty-state">
+        Registration number on file: {{ doctor.medical_registration_number|default:"—" }}<br>
+        Department: {{ doctor.department.name|default:"—" }}<br>
+        Submitted: {{ doctor.created_at|date:"D, d M Y" }}
+      </p>
+      <p class="empty-state">You'll receive an email once a decision has been made. No action is needed from you right now.</p>
+    </div>
+  {% endif %}
+  <form method="post" action="{% url 'accounts:logout' %}">
+    {% csrf_token %}
+    <button type="submit">Log out</button>
+  </form>
+{% endblock %}

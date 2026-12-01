@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Dashboard{% endblock %} - Clinique</title>
+  <style>
+    :root {
+      --white: #ffffff; --blue: #2f6fb0; --blue-dark: #23578c;
+      --lilac: #cdbfe8; --green: #8fc9a9; --grey: #6b7280; --grey-light: #f4f5f7;
+      --text: #202531; --danger: #b3261e; --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--grey-light); color: var(--text); }
+    header {
+      background: var(--white); border-bottom: 1px solid #e6e7eb;
+      padding: 14px 24px; display: flex; justify-content: space-between; align-items: center;
+    }
+    header .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+    header .brand-mark { width: 8px; height: 22px; background: var(--blue); border-radius: 4px; }
+    header .user-info { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--grey); }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .badge-lilac { background: var(--lilac); color: #362a5e; }
+    header button {
+      background: none; border: 1px solid #d7dae0; color: var(--text);
+      padding: 6px 14px; border-radius: 8px; cursor: pointer; font-size: 13px;
+    }
+    main { max-width: 1000px; margin: 0 auto; padding: 28px 24px; }
+    h1 { font-size: 22px; margin: 0 0 20px; }
+    .stat-row { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
+    .stat-card {
+      background: var(--white); border-radius: var(--radius); padding: 18px 22px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06); min-width: 130px; flex: 1;
+    }
+    .stat-card .num { font-size: 26px; font-weight: 700; }
+    .stat-card .label { font-size: 12px; color: var(--grey); margin-top: 4px; }
+    .panel { background: var(--white); border-radius: var(--radius); box-shadow: 0 1px 3px rgba(0,0,0,0.06); padding: 20px 24px; margin-bottom: 24px; }
+    .greeting-card { background: linear-gradient(135deg, var(--white), var(--grey-light, #f4f5f7)); }
+    .greeting-card h1 { margin-bottom: 4px; }
+    .download-link { font-size: 12px; color: var(--blue, #2f6fb0); text-decoration: none; margin-left: 8px; }
+    .download-link:hover { text-decoration: underline; }
+    .btn-primary {
+      display: inline-block; background: var(--blue); color: #fff; padding: 10px 18px;
+      border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 14px;
+      margin: 12px 0 20px; border: none; cursor: pointer;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .panel h2 { font-size: 15px; margin: 0 0 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--grey); padding: 8px 10px; border-bottom: 1px solid #eceef1; }
+    td { padding: 10px 10px; border-bottom: 1px solid #f2f3f5; }
+    tr:last-child td { border-bottom: none; }
+    .status-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .status-booked, .status-confirmed { background: #e3edf8; color: var(--blue-dark); }
+    .status-waiting, .status-called { background: #fbf0d9; color: #8a5a00; }
+    .status-in_session { background: var(--lilac); color: #362a5e; }
+    .status-completed { background: var(--green); color: #184a30; }
+    .status-cancelled, .status-no_show, .status-rescheduled { background: #f1f1f3; color: var(--grey); }
+    .empty-state { color: var(--grey); font-size: 13px; padding: 12px 0; }
+    .queue-live { font-size: 13px; color: var(--grey); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="brand-mark"></span> Clinique</div>
+    <div class="user-info">
+      <span class="badge badge-lilac">{{ user.get_role_display }}</span>
+      {{ user.get_full_name|default:user.username }}
+      <form method="post" action="{% url 'accounts:logout' %}" style="margin:0;">
+        {% csrf_token %}
+        <button type="submit">Log out</button>
+      </form>
+    </div>
+  </header>
+  <main>
+    {% if messages %}
+      {% for message in messages %}<div class="panel">{{ message }}</div>{% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

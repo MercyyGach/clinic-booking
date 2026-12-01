@@ -1,0 +1,119 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Clinique{% endblock %}</title>
+  <style>
+    :root {
+      --white: #ffffff;
+      --blue: #2f6fb0;
+      --blue-dark: #23578c;
+      --lilac: #cdbfe8;
+      --green: #8fc9a9;
+      --grey: #6b7280;
+      --grey-light: #f4f5f7;
+      --text: #202531;
+      --danger: #b3261e;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--grey-light);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      padding: 40px;
+      width: 100%;
+      max-width: 420px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .brand-mark {
+      width: 10px; height: 28px;
+      background: var(--blue);
+      border-radius: 4px;
+    }
+    .brand-mark::after {
+      content: "";
+    }
+    h1 { font-size: 20px; font-weight: 600; margin: 0 0 6px; }
+    p.lede { color: var(--grey); margin: 0 0 24px; font-size: 14px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 16px 0 6px; }
+    input[type=text], input[type=email], input[type=password], input[type=date] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d7dae0;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    input:focus {
+      outline: 2px solid var(--blue);
+      outline-offset: 1px;
+      border-color: var(--blue);
+    }
+    .checkbox-row { display: flex; gap: 8px; align-items: flex-start; margin-top: 18px; }
+    .checkbox-row input { margin-top: 3px; }
+    .checkbox-row label { margin: 0; font-weight: 400; font-size: 13px; color: var(--text); }
+    button, .btn {
+      width: 100%;
+      background: var(--blue);
+      color: var(--white);
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 24px;
+    }
+    button:hover, .btn:hover { background: var(--blue-dark); }
+    .helptext, .errorlist { font-size: 12px; color: var(--grey); margin: 4px 0 0; padding: 0; list-style: none; }
+    .errorlist { color: var(--danger); }
+    .footer-links { margin-top: 20px; font-size: 13px; text-align: center; color: var(--grey); }
+    .footer-links a { color: var(--blue); text-decoration: none; }
+    .footer-links a:hover { text-decoration: underline; }
+    .badge-green { display: inline-block; background: var(--green); color: #184a30; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .badge-lilac { display: inline-block; background: var(--lilac); color: #362a5e; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .messages { list-style: none; padding: 0; margin: 0 0 16px; }
+    .messages li { background: var(--green); color: #184a30; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 8px; }
+    .qr-wrap { text-align: center; margin: 16px 0; }
+    .qr-wrap img { border: 1px solid #d7dae0; border-radius: 8px; }
+    .secret-key { font-family: monospace; background: var(--grey-light); padding: 8px; border-radius: 6px; word-break: break-all; font-size: 12px; display: block; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="card">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <strong>Clinique</strong>
+      </div>
+      {% if messages %}
+        <ul class="messages">
+          {% for message in messages %}<li>{{ message }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</body>
+</html>

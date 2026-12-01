@@ -5,10 +5,12 @@ from functools import wraps
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.gzip import gzip_page
 from django.views.decorators.http import require_GET, require_POST
 
-from . import accounts, audit, services, staff, waitlist
+from . import accounts, audit, branding, dashboard, records, reports_pdf, services, staff, waitlist
 from .engine import TZ
 
 SIGNED_OUT = "Please sign in."
@@ -68,11 +70,19 @@ def doctor_api(fn):
 
 
 # ---------- pages ----------
+def favicon(request):
+    r = HttpResponse(branding.FAVICON_SVG, content_type="image/svg+xml")
+    r["Cache-Control"] = "public, max-age=604800"
+    return r
+
+
+@gzip_page
 @ensure_csrf_cookie
 def login_page(request):
     return render(request, "scheduling/login.html")
 
 
+@gzip_page
 @ensure_csrf_cookie
 def index(request):
     u = request.user
@@ -83,18 +93,21 @@ def index(request):
     if u.role in ("receptionist", "clinic_admin"):
         return HttpResponseRedirect("/staff/")
     if u.role == "patient":
-        return render(request, "scheduling/book.html")
-    return HttpResponse("<h1 style='font-family:sans-serif'>Staff screens are coming next.</h1>"
-                        "<p style='font-family:sans-serif'>Signed in as " + u.get_username().replace("<", "") + ".</p>")
+        return render(request, "scheduling/book.html", {"clinic": u.clinic})
+    if u.role == "superadmin":
+        return render(request, "scheduling/superadmin.html")
+    return HttpResponse("<h1 style='font-family:sans-serif'>Clinique</h1><p style='font-family:sans-serif'>Signed in as "
+                        + u.get_username().replace("<", "") + ".</p>")
 
 
+@gzip_page
 @ensure_csrf_cookie
 def doctor_page(request):
     if not request.user.is_authenticated:
         return HttpResponseRedirect("/login/")
     if request.user.role != "doctor":
         return HttpResponseRedirect("/")
-    return render(request, "scheduling/doctor.html")
+    return render(request, "scheduling/doctor.html", {"clinic": request.user.clinic})
 
 
 # ---------- sign-in ----------
@@ -140,14 +153,14 @@ def auth_logout(request):
 @api_role("superadmin", "clinic_admin", "receptionist", "doctor", "patient")
 def me(request):
     u = request.user
-    out = {"role": u.role, "name": u.get_username(), "today": timezone.now().astimezone(TZ).date().isoformat()}
+    out = {"role": u.role, "name": u.get_username(), "today": timezone.now().astimezone(TZ).date().isoformat(),
+           "clinic": u.clinic.name if u.clinic_id else None}
     if u.role == "patient" and _patient(request):
         p = _patient(request)
         out.update(name=p.full_name, kind=services.visit_kind(p))
     if u.role == "doctor" and _doctor(request):
         d = _doctor(request)
-        me_card = next(c for c in services.doctor_cards(d.clinic) if c["id"] == d.pk)
-        out.update(name=d.name, doctor_id=d.pk, status=me_card["status"])
+        out.update(name=d.name, doctor_id=d.pk, status=services.doctor_status_of(d))
     return JsonResponse(out)
 
 
@@ -155,8 +168,9 @@ def me(request):
 @require_GET
 @patient_api
 def doctors(request, patient):
-    return JsonResponse({"today": timezone.now().astimezone(TZ).date().isoformat(), "name": patient.full_name,
-                         "kind": services.visit_kind(patient), "doctors": services.doctor_cards(patient.clinic)})
+    return JsonResponse({"today": timezone.now().astimezone(TZ).date().isoformat(), "name": patient.full_name, "clinic": patient.clinic.name,
+                         "kind": services.visit_kind(patient), "doctors": services.doctor_cards(patient.clinic),
+                         "cards": dashboard.patient_cards(patient)})
 
 
 @require_GET
@@ -266,6 +280,7 @@ def doctor_discharge(request, doc):
 
 
 # ---------- activation (set your own password from the emailed link) ----------
+@gzip_page
 @ensure_csrf_cookie
 def activate_page(request, token):
     try:
@@ -363,6 +378,7 @@ def staff_api(admin_only=False):
     return deco
 
 
+@gzip_page
 @ensure_csrf_cookie
 def staff_page(request):
     if not request.user.is_authenticated:
@@ -376,7 +392,8 @@ def staff_page(request):
 @staff_api()
 def staff_me(request, clinic, actor):
     return JsonResponse({"clinic": clinic.name, "role": request.user.role, "name": request.user.get_username(),
-                         "today": timezone.now().astimezone(TZ).date().isoformat(), "doctors": services.doctor_cards(clinic)})
+                         "today": timezone.now().astimezone(TZ).date().isoformat(), "doctors": services.doctor_cards(clinic),
+                         "cards": dashboard.staff_cards(clinic, request.user.role)})
 
 
 @require_GET
@@ -446,3 +463,94 @@ def admin_team(request, clinic, actor):
 def admin_team_add(request, clinic, actor):
     d = _body(request)
     return JsonResponse(staff.add_team_member(clinic, actor, d.get("role"), d.get("name"), d.get("email"), d.get("phone"), d.get("specialty")), status=201)
+
+
+# ---------- dashboards: one call for every role ----------
+@require_GET
+@never_cache
+@api_role("superadmin", "clinic_admin", "receptionist", "doctor", "patient")
+def dashboard_cards(request):
+    u = request.user
+    if u.role == "doctor" and _doctor(request):
+        return JsonResponse({"cards": dashboard.doctor_cards(_doctor(request))})
+    if u.role == "patient" and _patient(request):
+        return JsonResponse({"cards": dashboard.patient_cards(_patient(request))})
+    if u.role in ("clinic_admin", "receptionist") and u.clinic_id:
+        return JsonResponse({"cards": dashboard.staff_cards(u.clinic, u.role)})
+    if u.role == "superadmin":
+        cards, clinics = dashboard.superadmin_overview()
+        return JsonResponse({"cards": cards, "clinics": clinics})
+    return JsonResponse({"error": NO_ACCESS}, status=403)
+
+
+# ---------- doctor: everything the first screen needs, in one round trip ----------
+def _next_weekday(day):
+    from datetime import timedelta
+    while day.weekday() >= 5:
+        day += timedelta(days=1)
+    return day
+
+
+@require_GET
+@never_cache
+@doctor_api
+def doctor_home(request, doc):
+    now = timezone.now()
+    today = now.astimezone(TZ).date()
+    try:
+        day = date.fromisoformat(request.GET["date"]) if request.GET.get("date") else _next_weekday(today)
+    except ValueError:
+        return JsonResponse({"error": "Choose a day."}, status=400)
+    return JsonResponse({
+        "me": {"role": "doctor", "name": doc.name, "doctor_id": doc.pk, "status": services.doctor_status_of(doc, now), "today": today.isoformat(),
+               "clinic": doc.clinic.name, "specialty": doc.specialty},
+        "day": day.isoformat(), "appointments": services.day_appts(doc, day), "offers": waitlist.pending_for_doctor(doc, now),
+        "cards": dashboard.doctor_cards(doc, now)})
+
+
+# ---------- doctor: all of my patients, one patient's full history, PDF reports ----------
+@require_GET
+@never_cache
+@doctor_api
+def doctor_patients(request, doc):
+    g = request.GET
+
+    def num(key, default, hi):
+        try:
+            return max(0, min(int(g.get(key, default)), hi))
+        except ValueError:
+            return default
+    return JsonResponse(records.my_patients(doc, g.get("q", ""), g.get("status", "any"), g.get("show", "all"), g.get("seen", "any"),
+                                            g.get("sort", "name"), num("offset", 0, 100000), max(1, num("limit", records.LIMIT, 100))))
+
+
+@require_GET
+@never_cache
+@doctor_api
+def doctor_patient(request, doc):
+    try:
+        return JsonResponse(records.patient_profile(doc, request.GET.get("id"), audit.actor_from(request)))
+    except services.BookingError as e:
+        return _fail(e)
+
+
+@require_GET
+@never_cache
+@doctor_api
+def doctor_report(request, doc):
+    """A PDF: one patient's full history (?patient=ID) or all of this doctor's patients (?patient=all)."""
+    pid = request.GET.get("patient", "all")
+    try:
+        profs = records.export_profiles(doc, pid, audit.actor_from(request))
+    except services.BookingError as e:
+        return _fail(e)
+    one = pid not in ("", "all", None)
+    detail = "full" if one else ("summary" if request.GET.get("detail") == "summary" else "full")
+    pdf = reports_pdf.build(doc, profs, "one" if one else "all", detail)
+    stamp = timezone.now().astimezone(TZ).strftime("%Y%m%d")
+    import re
+    who = re.sub(r"[^a-z0-9]+", "-", profs[0]["patient"]["name"].lower()).strip("-") if one else "all-patients"
+    r = HttpResponse(pdf, content_type="application/pdf")
+    r["Content-Disposition"] = f'attachment; filename="clinique-{who}-{stamp}.pdf"'
+    r["Cache-Control"] = "no-store"
+    return r

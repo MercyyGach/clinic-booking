@@ -1,0 +1,8 @@
+Hi {{ user.first_name|default:user.username }},
+
+An account has been created for you at Clinique so you can manage your appointments online.
+
+Set your password to activate your account:
+{{ set_password_url }}
+
+If you weren't expecting this, contact the facility directly.

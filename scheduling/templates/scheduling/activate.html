@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Set your password · Lakeview Family Clinic</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&family=Sora:wght@500;700&display=swap" rel="stylesheet">
+<title>Set your password · Clinique</title>
+{% include "scheduling/_head.html" %}
 <style>
 :root{--ink:#1c2a52;--soft:#56648a;--mist:#f3f6fc;--sky:#dce8fb;--blue:#3d6fd8;--lilac:#c9bcf2;--lilac-pale:#efeafb;--lilac-deep:#6a52c4;--sage:#bfe0cb;--sage-pale:#e6f3ea;--sage-deep:#2b7556;--line:#dfe6f3}
 *{box-sizing:border-box}
@@ -30,6 +29,7 @@ input:focus{outline:3px solid var(--lilac);border-color:var(--lilac-deep)}
 <body>
 <div class="shape s1"></div><div class="shape s2"></div>
 <main><div class="card">
+  <div class="brandbar" style="margin-bottom:16px"><img src="/favicon.svg" alt="" width="36" height="36" style="width:36px;height:36px"><span class="bname" style="font-size:1.3rem">Clinique</span></div>
 {% if valid %}
   <div id="form">
     <h1>Choose your password</h1><p>Pick something only you know. You’ll use it with a code we email you each time you sign in.</p>

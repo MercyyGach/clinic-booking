@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Front desk · {{ clinic.name }}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&family=Sora:wght@500;700&display=swap" rel="stylesheet">
+<title>Front desk · Clinique — {{ clinic.name }}</title>
+{% include "scheduling/_head.html" %}
 <style>
 :root{--ink:#1c2a52;--soft:#56648a;--mist:#f3f6fc;--sky:#dce8fb;--blue:#3d6fd8;--lilac:#c9bcf2;--lilac-pale:#efeafb;--lilac-deep:#6a52c4;--sage:#bfe0cb;--sage-pale:#e6f3ea;--sage-deep:#2b7556;--white:#fff;--line:#dfe6f3}
 *{box-sizing:border-box}
@@ -69,17 +68,18 @@ input:focus,select:focus{outline:3px solid var(--lilac);border-color:var(--lilac
 </head>
 <body>
 <main class="wrap">
-  <div class="top"><div><h1>{{ clinic.name }}</h1><p class="sub" id="who"></p></div><button class="btn ghost sm" id="out">Sign out</button></div>
+  <div class="top"><div>{% include "scheduling/_brand.html" %}<p class="sub" id="who" style="margin-top:6px"></p></div><button class="btn ghost sm" id="out">Sign out</button></div>
   <div class="tabs" id="tabs" role="tablist"></div>
   <div id="panel"></div>
 </main>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="card" id="card"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+{% include "scheduling/_cards.html" %}
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const S = {me: null, tab: 'today', day: null, visits: [], pat: null, doc: null, bday: null, data: null, found: [], reg: null};
+const S = {me: null, tab: 'dash', day: null, visits: [], pat: null, doc: null, bday: null, data: null, found: [], reg: null};
 const csrf = () => (document.cookie.split('; ').find(c => c.startsWith('csrftoken=')) || '').split('=')[1] || '';
 async function api(url, body) {
   const r = await fetch(url, body ? {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}, body: JSON.stringify(body)} : {});
@@ -105,11 +105,20 @@ function dayChips(sel, n = 10) {
 
 /* ---------- tabs ---------- */
 function tabs() {
-  const t = [['today', 'Today'], ['book', 'Book a visit'], ['register', 'Register patient']];
+  const t = [['dash', 'Dashboard'], ['today', 'Today'], ['book', 'Book a visit'], ['register', 'Register patient']];
   if (S.me.role === 'clinic_admin') t.push(['team', 'Team'], ['reports', 'Reports']);
   $('#tabs').innerHTML = t.map(([k, l]) => `<button role="tab" data-t="${k}" aria-selected="${k === S.tab}">${l}</button>`).join('');
 }
-function go(tab) { S.tab = tab; tabs(); ({today: viewToday, book: viewBook, register: viewRegister, team: viewTeam, reports: viewReports})[tab](); }
+function go(tab) { S.tab = tab; tabs(); ({dash: viewDash, today: viewToday, book: viewBook, register: viewRegister, team: viewTeam, reports: viewReports})[tab](); }
+
+/* ---------- Dashboard ---------- */
+async function viewDash(fresh) {
+  $('#panel').innerHTML = `<div class="dcards" id="cards"></div>
+    <div class="card"><h3>Quick actions</h3><div class="acts"><button class="btn" data-go="book">Book a visit</button><button class="btn ghost" data-go="register">Register a patient</button><button class="btn ghost" data-go="today">See today’s board</button></div></div>`;
+  renderCards($('#cards'), S.me.cards);
+  if (fresh) { try { const j = await api('/api/dashboard/'); S.me.cards = j.cards; if (S.tab === 'dash') renderCards($('#cards'), j.cards); } catch (e) {} }
+}
+$('#panel').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) go(g.dataset.go); });
 
 /* ---------- Today ---------- */
 async function viewToday() {
@@ -210,7 +219,7 @@ async function viewReports() {
 }
 
 /* ---------- wiring ---------- */
-$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) go(b.dataset.t); });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; b.dataset.t === 'dash' ? (S.tab = 'dash', tabs(), viewDash(true)) : go(b.dataset.t); });
 $('#panel').addEventListener('click', async e => {
   const t = e.target;
   const d = t.closest('.day'); if (d) { if (S.tab === 'today') { S.day = d.dataset.d; return viewToday(); } S.bday = d.dataset.d; $('#bdays').innerHTML = dayChips(S.bday); return times(); }
@@ -227,7 +236,7 @@ $('#out').onclick = async () => { await api('/api/auth/logout/', {}); location.h
 (async function boot() {
   S.me = await api('/api/staff/me/'); let d = parse(S.me.today); while ([0, 6].includes(d.getDay())) d.setDate(d.getDate() + 1);
   S.day = S.bday = ymd(d); S.doc = S.me.doctors[0] ? S.me.doctors[0].id : null;
-  $('#who').textContent = `${S.me.role === 'clinic_admin' ? 'Clinic admin' : 'Front desk'} · ${S.me.name}`; go('today');
+  $('#who').textContent = `${S.me.role === 'clinic_admin' ? 'Clinic admin' : 'Front desk'} · ${S.me.name}`; go('dash');
 })();
 </script>
 </body>

@@ -1,0 +1,100 @@
+{% extends "dashboards/base.html" %}
+{% block title %}My Appointments{% endblock %}
+{% block content %}
+  <div class="panel greeting-card">
+    <h1>Welcome back, {{ user.get_full_name|default:user.username }} 👋</h1>
+    <p class="lede">Here's what's coming up and how your visits have gone so far.</p>
+    <a href="{% url 'accounts:book_appointment_page' %}" class="btn-primary">Book an appointment</a>
+  </div>
+
+  <div class="panel">
+    <h2>Upcoming appointments</h2>
+    {% if upcoming_appointments %}
+      <table>
+        <tr><th>Date</th><th>Doctor</th><th>Type</th><th>Status</th><th></th></tr>
+        {% for appt in upcoming_appointments %}
+        <tr>
+          <td>{{ appt.start_time|date:"D, d M Y H:i" }}</td>
+          <td>Dr. {{ appt.doctor.user.get_full_name|default:appt.doctor.user.username }}</td>
+          <td>{{ appt.appointment_type.name }}</td>
+          <td><span class="status-pill status-{{ appt.status }}">{{ appt.get_status_display }}</span></td>
+          <td>
+            {% if appt.status == "booked" or appt.status == "confirmed" %}
+            <button type="button" class="cancel-btn" data-appointment-id="{{ appt.id }}">Cancel</button>
+            {% endif %}
+            <a href="/api/appointments/{{ appt.id }}/pdf/" class="download-link">Download PDF</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p class="empty-state">No upcoming appointments.</p>
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <h2>Appointment history</h2>
+    {% if appointment_history %}
+      <table>
+        <tr><th>Date</th><th>Doctor</th><th>Type</th><th>Status</th><th></th></tr>
+        {% for appt in appointment_history %}
+        <tr>
+          <td>{{ appt.start_time|date:"D, d M Y H:i" }}</td>
+          <td>Dr. {{ appt.doctor.user.get_full_name|default:appt.doctor.user.username }}</td>
+          <td>{{ appt.appointment_type.name }}</td>
+          <td><span class="status-pill status-{{ appt.status }}">{{ appt.get_status_display }}</span></td>
+          <td><a href="/api/appointments/{{ appt.id }}/pdf/" class="download-link">Download PDF</a></td>
+        </tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p class="empty-state">No past appointments yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <h2>Your attendance</h2>
+    <canvas id="attendanceChart" height="90"></canvas>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script>
+    function getCookie(name) {
+      const match = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+      return match ? match.pop() : '';
+    }
+    document.querySelectorAll('.cancel-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('Cancel this appointment?')) return;
+        const res = await fetch(`/api/appointments/${btn.dataset.appointmentId}/cancel/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+          body: JSON.stringify({ reason: 'Cancelled by patient' }),
+        });
+        if (res.ok) { window.location.reload(); }
+        else { const data = await res.json(); alert(data.detail || 'Could not cancel this appointment.'); }
+      });
+    });
+
+    async function loadAttendanceChart() {
+      const res = await fetch('/api/appointments/mine/stats/');
+      const data = await res.json();
+      new Chart(document.getElementById('attendanceChart'), {
+        type: 'bar',
+        data: {
+          labels: data.labels,
+          datasets: [
+            { label: 'Completed', data: data.completed, backgroundColor: '#8fc9a9' },
+            { label: 'No-show', data: data.no_show, backgroundColor: '#e08e8e' },
+            { label: 'Cancelled', data: data.cancelled, backgroundColor: '#cdbfe8' },
+          ],
+        },
+        options: {
+          responsive: true,
+          scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } } },
+        },
+      });
+    }
+    loadAttendanceChart();
+  </script>
+{% endblock %}

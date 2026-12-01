@@ -75,14 +75,23 @@ def busy(doctor, day, now=None):
 
 
 def doctor_cards(clinic, now=None):
+    """Two queries in total (doctors, and who is in a session), however many doctors there are."""
     now = now or timezone.now()
+    hours = hours_for(clinic)
+    busy_ids = set(Appointment.objects.filter(clinic=clinic, status="in_session").values_list("doctor_id", flat=True))
     cards = []
     for d in Doctor.objects.filter(clinic=clinic).order_by("id"):
-        running = [(now - timedelta(seconds=1), now + timedelta(hours=2))] if d.appointments.filter(status="in_session").exists() else []
+        running = [(now - timedelta(seconds=1), now + timedelta(hours=2))] if d.pk in busy_ids else []
         cards.append({"id": d.pk, "name": d.name, "role": d.specialty, "tone": ("blue", "lilac", "green")[d.pk % 3],
                       "initials": "".join(w[0] for w in d.name.replace("Dr.", "").split()[:2]).upper(),
-                      "status": doctor_status(now, running, hours_for(clinic))})
+                      "status": doctor_status(now, running, hours)})
     return cards
+
+
+def doctor_status_of(doctor, now=None):
+    now = now or timezone.now()
+    running = [(now - timedelta(seconds=1), now + timedelta(hours=2))] if doctor.appointments.filter(status="in_session").exists() else []
+    return doctor_status(now, running, hours_for(doctor.clinic))
 
 
 def _doctor_in(clinic, doctor_id):
@@ -95,10 +104,11 @@ def _doctor_in(clinic, doctor_id):
 def patient_day(patient, doctor_id, day, now=None):
     doc = _doctor_in(patient.clinic, doctor_id)
     h = hours_for(patient.clinic)
-    grid = day_grid(day, visit_kind(patient), busy(doc, day), h, now=now)
+    taken = busy(doc, day)
+    grid = day_grid(day, visit_kind(patient), taken, h, now=now)
     return {"closed": day.weekday() not in h.days, "open": h.open.strftime("%H:%M"), "close": h.close.strftime("%H:%M"),
             "lunch": [h.lunch_start.strftime("%H:%M"), h.lunch_end.strftime("%H:%M")],
-            "busy": [{"start": a.strftime("%H:%M"), "end": b.strftime("%H:%M")} for a, b in busy(doc, day)],  # times only, never names
+            "busy": [{"start": a.strftime("%H:%M"), "end": b.strftime("%H:%M")} for a, b in taken],  # times only, never names
             "slots": [{"start": s.start.isoformat(), "end": s.end.isoformat(), "state": s.state} for s in grid if s.state in ("open", "booked")]}
 
 
@@ -192,11 +202,11 @@ def _history(doctor, a):
 def detail(doctor, aid, actor):
     a = _own(doctor, aid)
     audit.record(actor, "record_viewed", f"appointment:{a.pk}", doctor.clinic)
-    p = a.patient
+    p, hist = a.patient, _history(doctor, a)
     return {"id": a.pk, "kind": a.kind, "status": a.status, "start": _iso(a.starts_at), "end": _iso(a.ends_at),
             "minutes": VISIT_MINUTES[a.kind], "now": _iso(timezone.now()),
             "patient": {"id": p.pk, "name": p.full_name, "phone": p.phone, "allergies": p.allergies, "status": p.status},
-            "history": _history(doctor, a), "session": _session(a)}
+            "history": hist, "history_count": len(hist), "session": _session(a)}
 
 
 def set_status(doctor, aid, action, actor):

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All clinics · Clinique</title>
+{% include "scheduling/_head.html" %}
+<style>
+:root{--ink:#1c2a52;--soft:#56648a;--mist:#f3f6fc;--sky:#dce8fb;--blue:#3d6fd8;--lilac:#c9bcf2;--sage:#bfe0cb;--line:#dfe6f3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--mist);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif}
+h1,h2{font-family:Sora,system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+.wrap{max-width:980px;margin:0 auto;padding:22px 18px 80px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.btn{font:700 .9rem "Nunito Sans",sans-serif;border:0;border-radius:14px;padding:8px 14px;cursor:pointer;background:var(--sky);color:var(--ink)}
+.card{background:#fff;border-radius:22px;padding:22px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{font-size:.82rem;color:var(--soft)}
+td.n,th.n{text-align:right}.sub{color:var(--soft);margin:2px 0 14px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top"><div class="brandbar"><img src="/favicon.svg" alt="" width="30" height="30"><span class="bname">Clinique</span><span class="bdash">&mdash;</span><span class="bclinic">All clinics</span></div><button class="btn" id="out">Sign out</button></div>
+  <h1>Overview</h1><p class="sub">Counts only. Patient notes stay inside each clinic.</p>
+  <div class="dcards loading" id="cards"><div class="dcard"></div><div class="dcard"></div><div class="dcard"></div></div>
+  <div class="card"><h2 style="font-size:1.1rem;margin-bottom:8px">Clinics</h2>
+    <table><thead><tr><th>Clinic</th><th class="n">Doctors</th><th class="n">Patients</th><th class="n">Upcoming visits</th></tr></thead><tbody id="rows"></tbody></table></div>
+</main>
+{% include "scheduling/_cards.html" %}
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const csrf = () => (document.cookie.split('; ').find(c => c.startsWith('csrftoken=')) || '').split('=')[1] || '';
+(async () => {
+  const r = await fetch('/api/dashboard/');
+  if (r.status === 401) { location.href = '/login/?expired=1'; return; }
+  const j = await r.json();
+  renderCards(document.getElementById('cards'), j.cards);
+  document.getElementById('rows').innerHTML = j.clinics.map(c => `<tr><td><b>${esc(c.name)}</b></td><td class="n">${c.doctors}</td><td class="n">${c.patients}</td><td class="n">${c.upcoming}</td></tr>`).join('');
+})();
+document.getElementById('out').onclick = async () => { await fetch('/api/auth/logout/', {method: 'POST', headers: {'X-CSRFToken': csrf()}}); location.href = '/login/'; };
+</script>
+</body>
+</html>

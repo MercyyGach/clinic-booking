@@ -1,0 +1,84 @@
+{% extends "dashboards/base.html" %}
+{% block title %}Doctor Applications{% endblock %}
+{% block content %}
+  <h1>Doctor applications</h1>
+  <p class="lede">Review professional details before approving - verify the registration number independently if your process requires it.</p>
+
+  <div class="panel">
+    <div id="applications-container"><p class="empty-state">Loading...</p></div>
+  </div>
+
+  <style>
+    .application-card { border: 1px solid #e2e4e9; border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+    .application-card h3 { margin: 0 0 6px; }
+    .application-card .meta { color: var(--grey, #6b7280); font-size: 13px; margin-bottom: 10px; }
+    .application-card .field { font-size: 14px; margin: 4px 0; }
+    .application-card .field strong { display: inline-block; min-width: 160px; }
+    .app-actions { margin-top: 12px; }
+    .approve-btn, .reject-btn {
+      border: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; margin-right: 8px;
+    }
+    .approve-btn { background: #2f9e5c; color: #fff; }
+    .reject-btn { background: #fff; color: #b3261e; border: 1px solid #b3261e; }
+    .approve-btn:hover, .reject-btn:hover { opacity: 0.85; }
+  </style>
+
+  <script>
+    function getCookie(name) {
+      const match = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+      return match ? match.pop() : '';
+    }
+    const csrftoken = getCookie('csrftoken');
+
+    async function loadApplications() {
+      const container = document.getElementById('applications-container');
+      const res = await fetch('/api/doctors/applications/');
+      const apps = await res.json();
+      if (apps.length === 0) {
+        container.innerHTML = '<p class="empty-state">No pending applications.</p>';
+        return;
+      }
+      container.innerHTML = apps.map(a => `
+        <div class="application-card" data-id="${a.id}">
+          <h3>Dr. ${a.name}</h3>
+          <div class="meta">Applied ${new Date(a.created_at).toLocaleDateString()}</div>
+          <div class="field"><strong>Email</strong> ${a.email}</div>
+          <div class="field"><strong>Department</strong> ${a.department}</div>
+          <div class="field"><strong>Registration No.</strong> ${a.medical_registration_number}</div>
+          <div class="field"><strong>Years of experience</strong> ${a.years_of_experience ?? '—'}</div>
+          <div class="field"><strong>Qualifications</strong> ${a.qualifications || '—'}</div>
+          <div class="app-actions">
+            <button class="approve-btn" data-id="${a.id}">Approve</button>
+            <button class="reject-btn" data-id="${a.id}">Reject</button>
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.approve-btn').forEach(btn => {
+        btn.addEventListener('click', () => decide(btn.dataset.id, 'approve'));
+      });
+      container.querySelectorAll('.reject-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const reason = prompt('Reason for rejection (optional):') || '';
+          decide(btn.dataset.id, 'reject', reason);
+        });
+      });
+    }
+
+    async function decide(doctorId, action, reason) {
+      const res = await fetch(`/api/doctors/applications/${doctorId}/${action}/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken },
+        body: JSON.stringify(reason !== undefined ? { reason } : {}),
+      });
+      if (res.ok) {
+        loadApplications();
+      } else {
+        const data = await res.json();
+        alert(data.detail || 'Could not process that decision.');
+      }
+    }
+
+    loadApplications();
+  </script>
+{% endblock %}

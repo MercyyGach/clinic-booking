@@ -1,0 +1,158 @@
+{% extends "dashboards/base.html" %}
+{% block title %}Manage Patients{% endblock %}
+{% block content %}
+  <h1>Add / manage patients</h1>
+  <p class="lede">Register a walk-in patient directly, or find an existing patient to update their status.</p>
+
+  <div class="panel">
+    <h2>Register a new patient</h2>
+    <form id="create-patient-form">
+      <div class="form-row">
+        <div><label for="username">Username</label><input type="text" id="username" required></div>
+        <div><label for="email">Email</label><input type="email" id="email" required></div>
+      </div>
+      <div class="form-row">
+        <div><label for="first_name">First name</label><input type="text" id="first_name"></div>
+        <div><label for="last_name">Last name</label><input type="text" id="last_name"></div>
+      </div>
+      <div class="form-row">
+        <div><label for="phone_number">Phone number</label><input type="text" id="phone_number"></div>
+        <div><label for="date_of_birth">Date of birth</label><input type="date" id="date_of_birth"></div>
+      </div>
+      <button type="submit">Register patient</button>
+    </form>
+    <div id="create-message"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Update a patient's status</h2>
+    <p class="empty-state">
+      Setting a patient to inactive keeps their full appointment and consultation history safe -
+      records are archived, never deleted.
+    </p>
+    <label for="patient-search">Search patient (name, email, or phone)</label>
+    <input type="text" id="patient-search" placeholder="Start typing...">
+    <div id="patient-results"></div>
+    <div id="selected-patient-panel" style="display:none; margin-top: 14px;">
+      <div id="selected-patient-name" style="font-weight: 600; margin-bottom: 8px;"></div>
+      <div class="form-row">
+        <div>
+          <label for="status-select">New status</label>
+          <select id="status-select">
+            <option value="inactive" selected>Inactive (archive)</option>
+            <option value="active">Active</option>
+            <option value="follow_up_required">Follow-up required</option>
+            <option value="discharged">Discharged</option>
+            <option value="left_facility">Left facility / no longer a patient</option>
+            <option value="deceased">Deceased</option>
+          </select>
+        </div>
+        <div>
+          <label for="status-reason">Reason (optional)</label>
+          <input type="text" id="status-reason">
+        </div>
+      </div>
+      <button type="button" id="update-status-btn">Update status</button>
+    </div>
+    <div id="status-message"></div>
+  </div>
+
+  <style>
+    .form-row { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 12px; }
+    .form-row > div { flex: 1; min-width: 180px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .form-row select, .form-row input, #patient-search {
+      width: 100%; padding: 8px 10px; border: 1px solid #d7dae0; border-radius: 8px; font-size: 14px;
+    }
+    button[type="submit"], #update-status-btn {
+      background: var(--blue, #2f6fb0); color: #fff; border: none; padding: 10px 18px;
+      border-radius: 8px; font-weight: 600; cursor: pointer; margin-top: 8px;
+    }
+    #patient-results { border: 1px solid #d7dae0; border-radius: 8px; margin-top: 6px; max-height: 160px; overflow-y: auto; }
+    .patient-result { padding: 8px 12px; cursor: pointer; font-size: 14px; }
+    .patient-result:hover { background: var(--grey-light, #f4f5f7); }
+    #create-message, #status-message { margin-top: 12px; font-size: 14px; }
+    .success { color: #184a30; }
+    .error { color: #b3261e; }
+  </style>
+
+  <script>
+    function getCookie(name) {
+      const match = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+      return match ? match.pop() : '';
+    }
+    const csrftoken = getCookie('csrftoken');
+
+    document.getElementById('create-patient-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const message = document.getElementById('create-message');
+      const res = await fetch('/api/patients/create/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken },
+        body: JSON.stringify({
+          username: document.getElementById('username').value,
+          email: document.getElementById('email').value,
+          first_name: document.getElementById('first_name').value,
+          last_name: document.getElementById('last_name').value,
+          phone_number: document.getElementById('phone_number').value,
+          date_of_birth: document.getElementById('date_of_birth').value,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        message.className = 'success';
+        message.textContent = `Registered ${data.name}. An email was sent so they can set their password.`;
+        e.target.reset();
+      } else {
+        message.className = 'error';
+        message.textContent = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail);
+      }
+    });
+
+    let selectedPatientId = null;
+    let searchTimeout;
+    document.getElementById('patient-search').addEventListener('input', (e) => {
+      clearTimeout(searchTimeout);
+      const q = e.target.value.trim();
+      const results = document.getElementById('patient-results');
+      if (q.length < 2) { results.innerHTML = ''; return; }
+      searchTimeout = setTimeout(async () => {
+        const res = await fetch(`/api/patients/search/?q=${encodeURIComponent(q)}`);
+        const patients = await res.json();
+        results.innerHTML = patients.map(p =>
+          `<div class="patient-result" data-id="${p.id}" data-name="${p.name}">${p.name} — ${p.email || p.phone_number || ''}</div>`
+        ).join('') || '<div class="patient-result">No matches.</div>';
+        results.querySelectorAll('.patient-result[data-id]').forEach(el => {
+          el.addEventListener('click', () => {
+            selectedPatientId = el.dataset.id;
+            document.getElementById('selected-patient-name').textContent = `Selected: ${el.dataset.name}`;
+            document.getElementById('selected-patient-panel').style.display = 'block';
+            results.innerHTML = '';
+            document.getElementById('patient-search').value = el.dataset.name;
+          });
+        });
+      }, 250);
+    });
+
+    document.getElementById('update-status-btn').addEventListener('click', async () => {
+      const message = document.getElementById('status-message');
+      if (!selectedPatientId) return;
+      const res = await fetch(`/api/patients/${selectedPatientId}/status/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken },
+        body: JSON.stringify({
+          status: document.getElementById('status-select').value,
+          reason: document.getElementById('status-reason').value,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        message.className = 'success';
+        message.textContent = `Status updated to "${data.status}".`;
+      } else {
+        message.className = 'error';
+        message.textContent = data.detail || 'Could not update status.';
+      }
+    });
+  </script>
+{% endblock %}

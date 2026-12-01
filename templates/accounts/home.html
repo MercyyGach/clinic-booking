@@ -1,0 +1,13 @@
+{% extends "accounts/base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+  <h1>Welcome, {{ user.get_full_name|default:user.username }}</h1>
+  <p class="lede">
+    <span class="badge-lilac">{{ user.get_role_display }}</span>
+  </p>
+  <p class="lede">Your real dashboard arrives in a later milestone - this page just confirms login is working end to end.</p>
+  <form method="post" action="{% url 'accounts:logout' %}">
+    {% csrf_token %}
+    <button type="submit">Log out</button>
+  </form>
+{% endblock %}

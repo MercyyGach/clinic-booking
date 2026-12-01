@@ -1,0 +1,104 @@
+{% extends "dashboards/base.html" %}
+{% block title %}My Queue{% endblock %}
+{% block content %}
+  <div class="panel greeting-card">
+    <h1>Welcome, Dr. {{ user.get_full_name|default:user.username }} 👋</h1>
+    <p class="lede" id="availability-line">Checking today's availability…</p>
+    <a href="{% url 'accounts:book_for_patient_page' %}" class="btn-primary">View my open slots / register a walk-in</a>
+    <a href="{% url 'accounts:manage_patients_page' %}" class="btn-primary">Add / manage patients</a>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-card"><div class="num">{{ counts.waiting }}</div><div class="label">Waiting</div></div>
+    <div class="stat-card"><div class="num">{{ counts.completed }}</div><div class="label">Completed</div></div>
+    <div class="stat-card"><div class="num">{{ counts.cancelled }}</div><div class="label">Cancelled</div></div>
+    <div class="stat-card"><div class="num">{{ counts.no_show }}</div><div class="label">No-shows</div></div>
+  </div>
+
+  <div class="panel">
+    <h2>Today's appointments</h2>
+    {% if todays_appointments %}
+      <table id="appointments-table">
+        <tr><th>Time</th><th>Patient</th><th>Type</th><th>Status</th><th></th></tr>
+        {% for appt in todays_appointments %}
+        <tr data-appointment-id="{{ appt.id }}">
+          <td>{{ appt.start_time|date:"H:i" }}</td>
+          <td>{{ appt.patient.user.get_full_name|default:appt.patient.user.username }}</td>
+          <td>{{ appt.appointment_type.name }}</td>
+          <td class="status-cell"><span class="status-pill status-{{ appt.status }}">{{ appt.get_status_display }}</span></td>
+          <td>
+            {% if appt.consultation %}
+              <a href="/api/consultations/{{ appt.consultation.id }}/pdf/" class="download-link">Download record</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p class="empty-state">No appointments scheduled today.</p>
+    {% endif %}
+    <p class="queue-live" id="live-indicator">Live queue updates: connecting…</p>
+  </div>
+
+  <div class="panel">
+    <h2>Today vs. yesterday</h2>
+    <canvas id="compareChart" height="90"></canvas>
+  </div>
+
+  <div class="panel">
+    <h2>Sessions per day (last 14 days)</h2>
+    <canvas id="trendChart" height="90"></canvas>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script>
+    // Same QueueConsumer from Milestone 5 - the queue live-updates without a refresh.
+    const doctorId = "{{ doctor.id }}";
+    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const socket = new WebSocket(`${proto}//${window.location.host}/ws/queue/${doctorId}/`);
+    const indicator = document.getElementById("live-indicator");
+    socket.onopen = () => { indicator.textContent = "Live queue updates: connected"; };
+    socket.onclose = () => { indicator.textContent = "Live queue updates: disconnected"; };
+    socket.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      indicator.textContent = `Live: ${data.waiting_count} waiting, doctor status: ${data.doctor_status}`;
+    };
+
+    async function loadAvailability() {
+      const res = await fetch(`/api/doctors/${doctorId}/today-availability/`);
+      const data = await res.json();
+      const line = document.getElementById('availability-line');
+      if (data.has_open_slot_today) {
+        const time = new Date(data.next_slot).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+        line.textContent = `You have ${data.open_slot_count_today} open slot(s) today - next one at ${time}.`;
+      } else {
+        line.textContent = "You're fully booked for the rest of today.";
+      }
+    }
+    loadAvailability();
+
+    async function loadCharts() {
+      const res = await fetch(`/api/doctors/${doctorId}/session-stats/`);
+      const data = await res.json();
+      new Chart(document.getElementById('compareChart'), {
+        type: 'bar',
+        data: {
+          labels: ['Yesterday', 'Today'],
+          datasets: [{ label: 'Sessions', data: [data.today_vs_yesterday.yesterday, data.today_vs_yesterday.today],
+                       backgroundColor: ['#cdbfe8', '#2f6fb0'] }],
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } },
+      });
+      new Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: {
+          labels: data.daily_trend.labels,
+          datasets: [{ label: 'Sessions per day', data: data.daily_trend.counts,
+                       borderColor: '#2f6fb0', backgroundColor: 'rgba(47,111,176,0.15)', fill: true, tension: 0.3 }],
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } },
+      });
+    }
+    loadCharts();
+  </script>
+{% endblock %}

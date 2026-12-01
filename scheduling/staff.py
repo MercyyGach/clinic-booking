@@ -3,7 +3,7 @@ import re
 import secrets
 from datetime import timedelta
 
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.utils import timezone
 
 from . import accounts, audit, notify, services, waitlist
@@ -91,8 +91,9 @@ def search_patients(clinic, q):
         return []
     digits = re.sub(r"\D", "", q)
     cond = Q(full_name__icontains=q) | (Q(phone__contains=digits[-9:]) if len(digits) >= 4 else Q(pk__in=[]))
-    rows = Patient.objects.filter(cond, clinic=clinic).order_by("full_name")[:15]
-    return [{"id": p.pk, "name": p.full_name, "phone": p.phone, "status": p.status, "kind": services.visit_kind(p)} for p in rows]
+    rows = (Patient.objects.filter(cond, clinic=clinic).annotate(seen=Exists(Appointment.objects.filter(patient=OuterRef("pk"), status="completed")))
+            .order_by("full_name")[:15])
+    return [{"id": p.pk, "name": p.full_name, "phone": p.phone, "status": p.status, "kind": "follow_up" if p.seen else "first"} for p in rows]
 
 
 def board(clinic, day):

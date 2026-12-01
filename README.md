@@ -1,4 +1,4 @@
-# Clinic booking: booking, patient page, doctor dashboard, front desk, clinic admin, waitlist
+# Clinique: booking, dashboards, doctor patient records and PDF reports, front desk, clinic admin, waitlist
 
 Multi-clinic appointment scheduling for Kenyan clinics. Python/Django, PostgreSQL, ORM only (no raw SQL in the app).
 **Use fake data only until hosting and legal questions are settled.**
@@ -29,23 +29,42 @@ Sign-in codes appear in the Command Prompt window that is running the server.
 Open http://127.0.0.1:8000. **Sign-in codes are printed in the terminal running the server** until real email is configured.
 All demo passwords: `Demo-Pass-2026!`
 
+Every screen shows **Clinique — <the clinic you belong to>** at the top, and every role opens on a dashboard of cards.
+`seed_demo` now creates six clinics (Lakeview, Riverside, Coastline, Highlands, Savannah, Mount Kenya), 22 doctors, ~170 patients
+and ~800 visits (about 290 with signed notes). Each clinic has `reception.<slug>@demo.test`, `admin.<slug>@demo.test` and
+doctors `dr.<handle>`; `python manage.py seed_demo --reset` wipes and rebuilds. The seed prints every login when it finishes.
+
 | Who | Sign in with | Sees |
 |---|---|---|
-| Doctor | `dr.wanjiru`, `wanjiru@demo.test` or `+254700100100` | doctor dashboard |
+| Doctor | `dr.wanjiru`, `wanjiru@demo.test` or `+254700100100` | Dashboard, Visits, My patients (search + filters + full history), Reports (PDF) |
 | Follow-up patient | `amina@demo.test` or `0700 200 001` | booking page, 45-minute visits |
 | New patient | `brian@demo.test` | booking page, 60-minute visits |
 | Front desk | `reception@demo.test` | /staff/: today's board, check-in, cancel, book for patients, register patients |
 | Clinic admin | `clinicadmin@demo.test` | everything front desk has, plus Team and Reports |
-| Other clinic | `dr.ruth`, `river@demo.test` | only their own clinic (isolation check) |
+| Other clinics | `dr.ruth`, `river@demo.test`, `dr.salim`, `dr.kiprotich`, ... | only their own clinic (isolation check) |
+| Superadmin | `superadmin@demo.test` | counts per clinic, never patient notes |
 
 ## Tests
-    DJANGO_DEBUG=1 python manage.py test            # 92 tests; run once on SQLite and once with DATABASE_URL on PostgreSQL
+    DJANGO_DEBUG=1 python manage.py test            # 107 tests; run once on SQLite and once with DATABASE_URL on PostgreSQL
 The database-level no-overlap rule is only tested (and only exists) on PostgreSQL.
+
+## Doctor tools
+- **My patients**: every patient you have seen or booked (not only today's), with search (name, phone, email), filters (status,
+  upcoming / none, seen before / not yet, last seen) and sorting. Click one for details, medicines and every visit's full notes.
+- **View full patient history** on any visit opens the same complete history without leaving the visit.
+- **Reports**: PDF for one patient or all of your patients (summary list or full records). Downloads are audit-logged.
+- Doctors still only reach their own patients; asking for anyone else's returns "not found".
+
+## Speed
+One request now loads the doctor's first screen; sessions no longer write to the database on every click (the 15-minute idle
+sign-out still works); doctor/clinic cards use a fixed number of queries; indexes added (migration 0006); pages are compressed;
+polling pauses while the tab is hidden. On a remote database (Neon) the biggest remaining cost is the network round trip: host
+the app in the same region as the database and keep `DATABASE_URL` on the direct or pooled string you already use.
 
 ## Security built in
 - Sign-in: email / username / phone + password (Argon2), then a 6-digit emailed code (10 minutes, 5 tries, single use, stored hashed).
 - Lock for 15 minutes after 5 wrong passwords; same message for wrong password and unknown account; per-address rate limit.
-- Signed out after 15 minutes of inactivity; secure cookies and HTTPS enforcement when DEBUG is off.
+- Signed out after 15 minutes of inactivity (timer renewed at most once a minute); secure cookies and HTTPS enforcement when DEBUG is off.
 - The doctor is always the signed-in person, never a request parameter. A doctor reaches only their own patients; patients only their own bookings; clinics cannot see each other.
 - Clinical text (notes, medicines, follow-up, addenda, allergies) is encrypted in the database (`FIELD_ENCRYPTION_KEYS`).
 - Signed notes cannot be saved again; corrections are addenda. Discharge records who, when, and why.

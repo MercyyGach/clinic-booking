@@ -1,0 +1,39 @@
+{% extends "accounts/base.html" %}
+{% block title %}Add staff account{% endblock %}
+{% block content %}
+  <h1>Add a staff account</h1>
+  <p class="lede">The new account holder sets their own password via an emailed link and completes two-factor setup on first login.</p>
+  <form method="post" novalidate id="staff-form">
+    {% csrf_token %}
+    {% for field in form %}
+      {% if field.name != "department" and field.name != "specialties" and field.name != "bio" %}
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<ul class="errorlist">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      {% endif %}
+    {% endfor %}
+
+    <div id="doctor-fields">
+      <label for="{{ form.department.id_for_label }}">{{ form.department.label }}</label>
+      {{ form.department }}
+      {% if form.department.errors %}<ul class="errorlist">{% for error in form.department.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+
+      <label for="{{ form.specialties.id_for_label }}">{{ form.specialties.label }}</label>
+      {{ form.specialties }}
+
+      <label for="{{ form.bio.id_for_label }}">{{ form.bio.label }}</label>
+      {{ form.bio }}
+    </div>
+
+    <button type="submit">Create account</button>
+  </form>
+  <script>
+    const roleField = document.getElementById("{{ form.role.id_for_label }}");
+    const doctorFields = document.getElementById("doctor-fields");
+    function toggleDoctorFields() {
+      doctorFields.style.display = roleField.value === "doctor" ? "block" : "none";
+    }
+    roleField.addEventListener("change", toggleDoctorFields);
+    toggleDoctorFields();
+  </script>
+{% endblock %}
